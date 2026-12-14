@@ -1316,11 +1316,11 @@ void main() {
 		const d = new Date(), h = d.getHours(), per = h >= 22 || h < 5 ? 0 : h < 10 ? 1 : h < 17 ? 2 : 3;
 		const pick = [['Jellyfish', 'Black hole', 'Galaxy', 'Nautilus', 'Comet'], ['Flower', 'Tree', 'Mountain', 'Ocean'], ['Clusters', 'Sphere', 'Atom', 'Solar system', 'Brain'], ['Fire', 'Saturn', 'Vortex', 'Fireworks']][per];
 		const day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-		return { per, name: pick[day % pick.length], when: ['night (22 to 05)', 'morning (05 to 10)', 'day (10 to 17)', 'evening (17 to 22)'][per], tone: ['a cool, blue tone', 'a warm, light tone', 'a neutral tone', 'a warm, redder tone'][per], rgb: [[0.82, 0.9, 1.12], [1.1, 0.97, 0.9], [1, 1, 1], [1.12, 0.92, 0.84]][per] };
+		return { per, name: pick[day % pick.length], when: ['night', 'morning', 'day', 'evening'][per], tone: ['cool tone', 'light tone', 'neutral tone', 'warm tone'][per], rgb: [[0.82, 0.9, 1.12], [1.1, 0.97, 0.9], [1, 1, 1], [1.12, 0.92, 0.84]][per] };
 	}
 	function describeDaily() {
 		if (!ui.dailyInfo) return; const pl = dayPlan();
-		ui.dailyInfo.textContent = (S.daily ? 'On. ' : 'Off. Picks a shape and a tone by the time of day. ') + 'Right now it is ' + pl.when + ': the shape ' + pl.name + ' with ' + pl.tone + '.';
+		ui.dailyInfo.textContent = S.daily ? pl.when + '  ·  ' + pl.name + '  ·  ' + pl.tone : ''; ui.dailyInfo.style.display = S.daily ? '' : 'none';      // one short line, and only while it is on
 	}
 	function applyDaily() {
 		if (!S.daily) { describeDaily(); if (tone[0] !== 1 || tone[1] !== 1 || tone[2] !== 1) { tone = [1, 1, 1]; recolor(); } return; }
@@ -1554,7 +1554,7 @@ void main() {
 		const sb = el('abyss-toggle', s, 'Presentation mode', 'button'); sb.addEventListener('click', () => setShow(true));
 		toggle(s, 'tour', 'Flight', 'Flight: fly from note to note'); slider(s, 'tourPace', 'Flight pace', 0.4, 2, 0.05, v => v.toFixed(2) + '×'); toggle(s, 'timeline', 'Time travel', 'Time travel: show the timeline');
 		const pb = el('abyss-toggle', s, 'Test pulse', 'button'); pb.addEventListener('click', () => { if (N) pulse(nodes[Math.floor(Math.random() * N)].path); pb.blur(); });
-		toggle(s, 'daily', 'Shape of the day', 'Shape and tone of the day'); ui.dailyInfo = el('abyss-note', s); describeDaily();
+		toggle(s, 'daily', 'Shape of the day', 'Picks a shape and a colour tone by the time of day'); ui.dailyInfo = el('abyss-note', s); describeDaily();
 		slider(s, 'recSeconds', 'Record length', 3, 60, 1, v => v + ' s');
 		s = section('Particles');
 		slider(s, 'dust', 'Dust', 0, 3, 0.05); slider(s, 'dustSize', 'Dust size', 0.3, 3, 0.05); slider(s, 'starSize', 'Star size', 0.3, 3, 0.05);
