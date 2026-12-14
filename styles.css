@@ -1,0 +1,833 @@
+/* Abyss: the vault as glowing particles. */
+.abyss-root {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: #020306;
+	outline: none;
+	padding: 0 !important;
+	font-family: var(--font-monospace, "JetBrains Mono", Consolas, monospace);
+	color: #c9d3de;
+	user-select: none;
+}
+.abyss-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	cursor: grab;
+}
+.abyss-labels,
+.abyss-hud {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.abyss-label {
+	position: absolute;
+	left: 0;
+	top: 0;
+	font-size: 9.5px;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	opacity: 0;
+	transition: opacity 0.6s ease;
+	text-shadow: 0 0 8px #000, 0 0 2px #000;
+}
+.abyss-top {
+	position: absolute;
+	left: 22px;
+	top: 18px;
+}
+.abyss-title {
+	font-size: 13px;
+	font-weight: 500;
+	letter-spacing: 0.42em;
+	color: #eef3f7;
+}
+.abyss-sub {
+	margin-top: 5px;
+	font-size: 9.5px;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #5d6b7a;
+}
+.abyss-stats {
+	position: absolute;
+	left: 22px;
+	top: 74px;
+	display: grid;
+	grid-template-columns: auto auto;
+	gap: 14px 26px;
+}
+.abyss-num {
+	font-size: 24px;
+	line-height: 1;
+	color: #7ff0d6;
+	font-variant-numeric: tabular-nums;
+}
+.abyss-stat:nth-child(4) .abyss-num {
+	color: #f2b632;
+}
+.abyss-key {
+	margin-top: 5px;
+	font-size: 9px;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: #5d6b7a;
+}
+.abyss-groups {
+	position: absolute;
+	right: 18px;
+	top: 18px;
+	bottom: 86px;
+	width: 232px;
+	overflow-y: auto;
+	pointer-events: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+.abyss-groups::-webkit-scrollbar {
+	display: none;
+}
+.abyss-group {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	padding: 3px 6px;
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #8493a3;
+	cursor: pointer;
+	border-left: 1px solid transparent;
+}
+.abyss-group:hover {
+	color: #eef3f7;
+}
+.abyss-group.is-on {
+	color: #eef3f7;
+	border-left-color: #7ff0d6;
+	background: rgb(255 255 255 / 0.04);
+}
+.abyss-sw {
+	flex: none;
+	width: 6px;
+	height: 6px;
+}
+.abyss-gname {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.abyss-gcount {
+	color: #5d6b7a;
+	font-variant-numeric: tabular-nums;
+}
+.abyss-act {
+	position: absolute;
+	right: 24px;
+	bottom: 20px;
+	width: 226px;
+}
+.abyss-bars {
+	display: flex;
+	align-items: flex-end;
+	gap: 2px;
+	height: 36px;
+	margin-top: 8px;
+}
+.abyss-bar {
+	flex: 1;
+	background: #7ff0d6;
+	opacity: 0.85;
+}
+.abyss-bar.is-zero {
+	background: #2a3440;
+}
+.abyss-hint {
+	position: absolute;
+	left: 22px;
+	bottom: 20px;
+	pointer-events: none;
+}
+.abyss-shape {
+	font-size: 11px;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: #eef3f7;
+	white-space: pre;
+}
+.abyss-keys {
+	margin-top: 6px;
+	font-size: 9px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #4b5866;
+}
+.abyss-tip {
+	position: absolute;
+	left: 0;
+	top: 0;
+	max-width: 320px;
+	padding: 6px 10px 7px;
+	background: rgb(3 6 12 / 0.88);
+	border-left: 2px solid #7ff0d6;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.12s ease;
+}
+.abyss-tip.is-on {
+	opacity: 1;
+}
+.abyss-tip-name {
+	font-family: var(--font-interface, system-ui, sans-serif);
+	font-size: 13px;
+	color: #f2f5f8;
+}
+.abyss-tip-meta {
+	margin-top: 3px;
+	font-size: 9px;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #6c7a89;
+}
+.abyss-error {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: #8493a3;
+}
+
+/* Larger read-outs on big screens. */
+@media (min-width: 1900px) {
+	.abyss-hud,
+	.abyss-hint {
+		zoom: 1.25;
+	}
+	.abyss-tip-name {
+		font-size: 15px;
+	}
+	.abyss-tip-meta {
+		font-size: 10.5px;
+	}
+	.abyss-label {
+		font-size: 11.5px;
+	}
+}
+
+/* ---------- note names, shown when you have flown in ---------- */
+.abyss-name {
+	position: absolute;
+	left: 0;
+	top: 0;
+	font-family: var(--font-interface, system-ui, sans-serif);
+	font-size: 11.5px;
+	color: #d7dee6;
+	white-space: nowrap;
+	opacity: 0;
+	transition: opacity 0.35s ease;
+	text-shadow: 0 0 6px #000, 0 0 2px #000;
+}
+
+/* ---------- buttons under the shape name ---------- */
+.abyss-hint {
+	pointer-events: none;
+}
+.abyss-chips {
+	display: flex;
+	gap: 6px;
+	margin-top: 8px;
+	pointer-events: auto;
+}
+.abyss-root button.abyss-chip,
+.abyss-root button.abyss-opt,
+.abyss-root button.abyss-toggle,
+.abyss-root button.abyss-x {
+	all: unset;
+	box-sizing: border-box;
+	font-family: inherit;
+	font-size: 9.5px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #8493a3;
+	padding: 5px 9px;
+	border: 1px solid #1f2a36;
+	background: rgb(6 10 16 / 0.7);
+	cursor: pointer;
+	white-space: pre;
+}
+.abyss-root button.abyss-chip:hover,
+.abyss-root button.abyss-opt:hover,
+.abyss-root button.abyss-toggle:hover,
+.abyss-root button.abyss-x:hover {
+	color: #eef3f7;
+	border-color: #3a4a5c;
+}
+.abyss-root button.is-on {
+	color: #04110e;
+	background: #7ff0d6;
+	border-color: #7ff0d6;
+}
+.abyss-root button.is-on:hover {
+	color: #04110e;
+}
+
+/* ---------- the settings panel ---------- */
+.abyss-panel {
+	position: absolute;
+	left: 16px;
+	top: 16px;
+	bottom: 16px;
+	width: 300px;
+	padding: 14px 16px 20px;
+	overflow-y: auto;
+	background: rgb(3 6 11 / 0.9);
+	border: 1px solid #18212c;
+	display: none;
+	scrollbar-width: thin;
+	scrollbar-color: #1f2a36 transparent;
+}
+.abyss-root.has-panel .abyss-panel {
+	display: block;
+}
+.abyss-root.has-panel .abyss-top,
+.abyss-root.has-panel .abyss-stats,
+.abyss-root.has-panel .abyss-hint {
+	display: none;
+}
+.abyss-panel-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.abyss-panel-title {
+	font-size: 12px;
+	letter-spacing: 0.36em;
+	color: #eef3f7;
+}
+.abyss-sec {
+	margin-top: 18px;
+}
+.abyss-sec-title {
+	margin-bottom: 8px;
+	font-size: 9px;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: #5d6b7a;
+}
+.abyss-choice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 8px;
+}
+.abyss-choice.is-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr;
+}
+.abyss-root .abyss-choice.is-grid button.abyss-opt {
+	padding: 6px 4px;
+	text-align: center;
+	letter-spacing: 0.06em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* two short switches to a row; the full explanation is the hover text */
+.abyss-root button.abyss-toggle {
+	display: inline-block;
+	width: calc(50% - 2px);
+	margin: 0 2px 4px 0;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: top;
+}
+.abyss-row {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: baseline;
+	margin: 9px 0 2px;
+}
+.abyss-row-name {
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #8493a3;
+}
+.abyss-row-val {
+	font-size: 10px;
+	color: #7ff0d6;
+	font-variant-numeric: tabular-nums;
+}
+.abyss-root input.abyss-slider {
+	grid-column: 1 / -1;
+	width: 100%;
+	height: 14px;
+	margin: 4px 0 0;
+	padding: 0;
+	appearance: none;
+	-webkit-appearance: none;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	cursor: pointer;
+}
+.abyss-root input.abyss-slider::-webkit-slider-runnable-track {
+	height: 2px;
+	background: #24303d;
+}
+.abyss-root input.abyss-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	width: 8px;
+	height: 14px;
+	margin-top: -6px;
+	background: #7ff0d6;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* ---------- panel switches ---------- */
+.abyss-root.no-stats .abyss-stats,
+.abyss-root.no-list .abyss-groups,
+.abyss-root.no-act .abyss-act {
+	display: none;
+}
+
+/* ---------- presentation mode: nothing but the particles ---------- */
+.abyss-root.is-show .abyss-hud,
+.abyss-root.is-show .abyss-hint,
+.abyss-root.is-show .abyss-panel,
+.abyss-root.is-show .abyss-labels,
+.abyss-root.is-show .abyss-tip {
+	display: none;
+}
+.abyss-root.is-show .abyss-canvas {
+	cursor: none;
+}
+.abyss-caption {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 8%;
+	text-align: center;
+	font-size: 13px;
+	letter-spacing: 0.5em;
+	text-transform: uppercase;
+	color: #c9d3de;
+	opacity: 0;
+	transition: opacity 1.2s ease;
+	pointer-events: none;
+}
+.abyss-root.is-show .abyss-caption.is-on {
+	opacity: 0.8;
+}
+@media (min-width: 1900px) {
+	.abyss-panel {
+		zoom: 1.2;
+	}
+	.abyss-name {
+		font-size: 13px;
+	}
+}
+
+/* Nothing inside the view may ever make it scroll. */
+.workspace-leaf-content .view-content.abyss-root,
+.abyss-root.abyss-root {
+	overflow: hidden !important;
+}
+.abyss-labels {
+	overflow: hidden;
+}
+.abyss-name {
+	max-width: 240px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.abyss-sub-title {
+	margin-top: 10px;
+}
+
+/* ---------- own pictures ---------- */
+.abyss-root input.abyss-file {
+	display: none;
+}
+.abyss-img-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 4px 0;
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #c9d3de;
+}
+.abyss-img-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+
+/* ---------- search ---------- */
+.abyss-search {
+	position: absolute;
+	left: 50%;
+	top: 16px;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	pointer-events: auto;
+}
+.abyss-root input.abyss-search-in,
+.abyss-root input.abyss-text-in {
+	all: unset;
+	box-sizing: border-box;
+	width: 230px;
+	padding: 5px 10px;
+	font-family: inherit;
+	font-size: 10.5px;
+	letter-spacing: 0.08em;
+	color: #eef3f7;
+	border: 1px solid #1f2a36;
+	background: rgb(6 10 16 / 0.6);
+}
+.abyss-root input.abyss-search-in:focus,
+.abyss-root input.abyss-text-in:focus {
+	border-color: #7ff0d6;
+}
+.abyss-root input.abyss-search-in::placeholder,
+.abyss-root input.abyss-text-in::placeholder {
+	color: #4b5866;
+	text-transform: uppercase;
+}
+.abyss-search-n {
+	font-size: 9.5px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #7ff0d6;
+	white-space: nowrap;
+}
+
+/* ---------- time travel ---------- */
+.abyss-time {
+	position: absolute;
+	left: 50%;
+	bottom: 20px;
+	transform: translateX(-50%);
+	width: min(46%, 620px);
+	display: none;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 6px 12px;
+	pointer-events: auto;
+}
+.abyss-root.has-time .abyss-time {
+	display: grid;
+}
+.abyss-root .abyss-time input.abyss-slider {
+	grid-column: auto;
+	margin: 0;
+}
+.abyss-time-label {
+	grid-column: 1 / -1;
+	text-align: center;
+	font-size: 10px;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: #c9d3de;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- what is playing ---------- */
+.abyss-now {
+	position: absolute;
+	left: 50%;
+	top: 50px;
+	transform: translateX(-50%);
+	max-width: 46%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 10px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #8493a3;
+	display: none;
+}
+.abyss-root.has-now .abyss-now {
+	display: block;
+}
+.abyss-audio {
+	display: grid;
+	grid-template-columns: 1fr 80px;
+	align-items: center;
+	gap: 10px;
+	margin: 6px 0 2px;
+}
+.abyss-audio-src {
+	font-size: 9.5px;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: #8493a3;
+}
+.abyss-meter {
+	height: 4px;
+	background: #1b2530;
+}
+.abyss-meter-fill {
+	height: 100%;
+	width: 0;
+	background: #7ff0d6;
+}
+.abyss-text-row {
+	display: flex;
+	gap: 6px;
+	margin-top: 6px;
+}
+.abyss-root .abyss-text-row input.abyss-text-in {
+	flex: 1;
+	width: auto;
+}
+
+/* ---------- buttons wrap, captions show outside presentation mode too ---------- */
+.abyss-chips {
+	flex-wrap: wrap;
+	max-width: 560px;
+}
+.abyss-caption.is-on {
+	opacity: 0.8;
+}
+
+.abyss-root button.abyss-toggle {
+	white-space: normal;
+}
+.abyss-panel {
+	overflow-x: hidden;
+}
+
+
+/* ---------- time travel: the date, large ---------- */
+.abyss-time-big {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 84px;
+	text-align: center;
+	font-family: var(--ink-serif, "Instrument Serif", Georgia, serif);
+	font-size: 44px;
+	letter-spacing: 0.01em;
+	color: #eef3f7;
+	opacity: 0;
+	transition: opacity 0.8s ease;
+	pointer-events: none;
+}
+.abyss-root.has-time .abyss-time-big {
+	opacity: 0.28;
+}
+.abyss-root.is-playing-time .abyss-time-big {
+	opacity: 0.85;
+}
+
+/* ---------- guided tour: the view from the ship ---------- */
+.abyss-cockpit {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 1s ease;
+}
+.abyss-root.has-tour .abyss-cockpit {
+	opacity: 1;
+}
+.abyss-root.has-tour .abyss-labels .abyss-label,
+.abyss-root.has-tour .abyss-search,
+.abyss-root.has-tour .abyss-stats,
+.abyss-root.has-tour .abyss-groups,
+.abyss-root.has-tour .abyss-act,
+.abyss-root.has-tour .abyss-keys {
+	display: none;
+}
+.abyss-cock-corner {
+	position: absolute;
+	width: 46px;
+	height: 46px;
+	border: 1px solid rgb(127 240 214 / 0.5);
+}
+.abyss-cock-corner.is-tl { left: 9%; top: 12%; border-right: none; border-bottom: none; }
+.abyss-cock-corner.is-tr { right: 9%; top: 12%; border-left: none; border-bottom: none; }
+.abyss-cock-corner.is-bl { left: 9%; bottom: 16%; border-right: none; border-top: none; }
+.abyss-cock-corner.is-br { right: 9%; bottom: 16%; border-left: none; border-top: none; }
+.abyss-cock-ring {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 120px;
+	height: 120px;
+	margin: -60px 0 0 -60px;
+	border: 1px solid rgb(127 240 214 / 0.28);
+	border-radius: 50%;
+}
+.abyss-cock-tick {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	background: rgb(127 240 214 / 0.45);
+}
+.abyss-cock-tick.is-h { width: 172px; height: 1px; margin: 0 0 0 -86px; mask-image: linear-gradient(90deg, #000 0 14%, transparent 14% 86%, #000 86%); }
+.abyss-cock-tick.is-v { width: 1px; height: 172px; margin: -86px 0 0 0; mask-image: linear-gradient(#000 0 14%, transparent 14% 86%, #000 86%); }
+.abyss-cock-read {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 17%;
+	text-align: center;
+}
+.abyss-cock-key {
+	font-size: 9px;
+	letter-spacing: 0.3em;
+	text-transform: uppercase;
+	color: #5d6b7a;
+}
+.abyss-cock-name {
+	margin-top: 6px;
+	font-family: var(--ink-serif, "Instrument Serif", Georgia, serif);
+	font-size: 30px;
+	color: #eef3f7;
+}
+.abyss-cock-data {
+	margin-top: 6px;
+	font-size: 10px;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: #7ff0d6;
+	font-variant-numeric: tabular-nums;
+	white-space: pre;
+}
+.abyss-root.is-show .abyss-cockpit {
+	display: block;
+}
+
+/* ---------- small things in the panel ---------- */
+.abyss-root select.abyss-select {
+	all: unset;
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	margin: 4px 0 6px;
+	padding: 6px 9px;
+	font-family: inherit;
+	font-size: 10px;
+	letter-spacing: 0.06em;
+	color: #eef3f7;
+	border: 1px solid #1f2a36;
+	background: #060a10;
+	cursor: pointer;
+}
+.abyss-root select.abyss-select option {
+	background: #060a10;
+	color: #eef3f7;
+}
+.abyss-pad {
+	margin-top: 8px;
+}
+.abyss-note {
+	margin: 2px 0 8px;
+	font-family: var(--font-interface, system-ui, sans-serif);
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: #8493a3;
+}
+
+
+/* ---------- left / right balance ---------- */
+.abyss-pan {
+	position: absolute;
+	left: 50%;
+	top: 70px;
+	transform: translateX(-50%);
+	width: 190px;
+	display: none;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 8px;
+	font-size: 9px;
+	letter-spacing: 0.14em;
+	color: #5d6b7a;
+}
+.abyss-root.has-pan .abyss-pan {
+	display: grid;
+}
+.abyss-pan-l { grid-column: 1; grid-row: 1; }
+.abyss-pan-r { grid-column: 3; grid-row: 1; }
+.abyss-pan-track {
+	grid-column: 2;
+	grid-row: 1;
+	position: relative;
+	height: 1px;
+	background: #24303d;
+}
+.abyss-pan-dot {
+	position: absolute;
+	top: -3px;
+	left: 50%;
+	width: 7px;
+	height: 7px;
+	margin-left: -3px;
+	background: #7ff0d6;
+}
+.abyss-root.is-show .abyss-pan,
+.abyss-root.has-tour .abyss-pan {
+	display: none;
+}
+
+.abyss-fps {
+	margin-top: 6px;
+	font-size: 9px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #4b5866;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- which part of the song the view hears ---------- */
+.abyss-section {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 90px;
+	text-align: center;
+	font-size: 10px;
+	letter-spacing: 0.3em;
+	text-transform: uppercase;
+	color: #7ff0d6;
+	white-space: pre;
+	pointer-events: none;
+}
+.abyss-train {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 112px;
+	text-align: center;
+	font-size: 10px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: #ffb86b;
+	white-space: pre;
+	pointer-events: none;
+}
+.abyss-root.is-show .abyss-section,
+.abyss-root.has-tour .abyss-section {
+	display: none;
+}

@@ -1,0 +1,11 @@
+# your own vault, exported for the test page
+data.js
+data.json
+palette.json
+# recordings used while tuning the listening
+real.js
+# build output (attached to releases instead)
+dist/
+# private screenshots
+bilder/
+__pycache__/

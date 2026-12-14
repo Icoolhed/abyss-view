@@ -1,0 +1,10 @@
+{
+  "id": "abyss-view",
+  "name": "Abyss",
+  "version": "0.6.0",
+  "minAppVersion": "1.4.0",
+  "description": "Your vault as glowing particles that form shapes and react to the music you are playing.",
+  "author": "Icoolhed",
+  "authorUrl": "https://github.com/Icoolhed",
+  "isDesktopOnly": true
+}

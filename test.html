@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><title>abyss test</title>
+<link rel="stylesheet" href="styles.css">
+<style>html,body{margin:0;height:100%;background:#000}#r{position:fixed;inset:0}</style>
+<div id="r"></div><script src="core.js"></script><script src="demo-data.js"></script><script src="data.js"></script><script src="real.js"></script><script src="train_rows.js"></script>
+<script>
+// test.html?s={"shape":3,"anim":0}&zoom=8   demo-data.js is a made-up vault; a data.js from export_data.py (your own vault) replaces it if present
+const q=new URLSearchParams(location.search);
+const st=JSON.parse(q.get('s')||'{}');if(q.get('fake')){st.music=true;st.audioDevice='test';}
+const a=createAbyss(document.getElementById('r'),DATA,{settings:st,onOpen:p=>console.log('open',p),onAudioDevice:()=>{},listAudio:cb=>cb(['test'])});
+// a made-up song: 0-6 s groove, 6-12 s build-up (no bass, a rising sweep, a snare roll), 12 s drop, groove, 20 s on: calm part
+function fakeSong(tt){const b=tt*2,ph=b%1,v=new Array(135).fill(0),bld=tt>=6&&tt<12,calm=tt>=20,u=bld?(tt-6)/6:0;
+  for(let k=0;k<64;k++)v[k]=(calm?45:70)+25*Math.sin(k*0.3+tt);
+  if(!bld&&!calm){for(let k=0;k<10;k++)v[k]=ph<0.12?245:200;if(Math.floor(b)%2===1&&ph<0.1)for(let k=24;k<40;k++)v[k]=220;if((b*2)%1<0.15)for(let k=50;k<64;k++)v[k]=200;}
+  if(bld){const c=18+42*u;for(let k=0;k<64;k++)v[k]=Math.max(v[k],60+185*Math.exp(-(k-c)*(k-c)/40));const rr=2+10*u;if((tt*rr)%1<0.25)for(let k=24;k<40;k++)v[k]=230;}
+  if(calm)for(let k=20;k<34;k++)v[k]=120+30*Math.sin(tt*0.7+k*0.2);
+  for(let g=0;g<8;g++)v[64+g]=128+Math.round(90*Math.sin(tt*0.8+g));v[72]=180;v[73]=170;
+  for(let m=0;m<61;m++)v[74+m]=40;[24,28,31,36+(Math.floor(b)%5)].forEach(m=>v[74+m]=230);return v;}
+if(q.get('fake')&&!q.get('sim')){let n=0;setInterval(()=>a.feedSpectrum(fakeSong(n++*0.015)),15);}
+if(q.get('train')&&typeof TRAIN_ROWS!=='undefined'){
+  const log=[];let last=null,tp=0;
+  if(q.get('twice')){const T0=TRAIN_ROWS[0][0],dur=TRAIN_ROWS[TRAIN_ROWS.length-1][0];
+    for(let pass=1;pass<=2;pass++){a.setNowPlaying({title:'test song',artist:'x',dur:dur,pos:0});let tq=0,sec=-1;const drops=[];let was='';
+      for(const row of TRAIN_ROWS){const dt=Math.min(0.1,Math.max(0.001,row[0]-tq));tq=row[0];if(Math.floor(row[0])!==sec){sec=Math.floor(row[0]);a.setPosition(row[0]-dt,true);}const st=a._tick(dt,row.slice(1));if(st==='drop'&&was!=='drop')drops.push(row[0].toFixed(2));was=st;}
+      const d=a._dbg();log.push('pass '+pass+': drops at '+drops.join(', ')+'  remembered before '+JSON.stringify(d.mem)+'  clockBad '+d.clockBad);
+      a.setNowPlaying({title:'annan',artist:'y',dur:100,pos:0});}
+    TRAIN_ROWS.length=0;}
+  for(const row of TRAIN_ROWS){const dt=Math.min(0.1,Math.max(0.001,row[0]-tp));tp=row[0];const st=a._tick(dt,row.slice(1))||'-';if(st!==last){log.push(row[0].toFixed(0)+':'+st.replace(/ ▮+/,''));last=st;}if(q.get('dbg')&&Math.floor(row[0]/8)!==Math.floor((row[0]-dt)/8)){const d=a._dbg();log.push('['+row[0].toFixed(0)+' mood '+d.mood+' hype '+d.hype+' rate '+d.rate+' flux '+d.flux+' rel '+d.rel+']');}}
+  const pre=document.body.appendChild(document.createElement('pre'));pre.id='sim';pre.textContent=log.join(' | ');
+}
+if(q.get('sim')){ // run the song through the listening step by step and write down every change of part
+  const log=[];let last=null,lastSw='';
+  const real=q.get('real')&&typeof REAL!=='undefined',len=real?REAL.length*0.01528:27;
+  for(let tt=0;tt<len;tt+=1/60){const st=a._tick(1/60,real?REAL[Math.min(REAL.length-1,Math.floor(tt/0.01528))]:fakeSong(tt))||'-';if(st!==last){log.push(tt.toFixed(1)+'s '+st);last=st;}
+    const d=a._dbg(),swl=Math.abs(d.sw)>0.5?(d.sw>0?'sweep-up':'sweep-down'):'';if(swl!==lastSw){if(swl)log.push(tt.toFixed(1)+'s ('+swl+')');lastSw=swl;}
+    if(Math.abs(tt-11.5)<0.009||Math.abs(tt-24)<0.009)log.push(tt.toFixed(1)+'s values '+JSON.stringify(d));}
+  const pre=document.body.appendChild(document.createElement('pre'));pre.id='sim';pre.textContent=log.join(' | ');
+}
+if(q.get('img')){ // a made-up test picture: a red ring with white letters on a transparent background
+  const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');
+  x.strokeStyle='#e8212b';x.lineWidth=26;x.beginPath();x.arc(200,150,120,0,7);x.stroke();
+  x.fillStyle='#ffffff';x.font='bold 120px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('AB',200,155);
+  c.toBlob(b=>{a.addImageFile(new File([b],'testbild.png',{type:'image/png'}));setTimeout(()=>a._warm(400),300);});
+}
+if(q.get('q')){const i=document.querySelector('.abyss-search-in');i.value=q.get('q');i.dispatchEvent(new Event('input'));}
+if(q.get('time')){const r=document.querySelector('.abyss-time input');r.value=q.get('time');r.dispatchEvent(new Event('input'));}
+if(q.get('text'))a.addText(q.get('text'));
+if(q.get('album')){ // a made-up cover: a gradient with a bright disc
+  const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,300,300);g.addColorStop(0,'#3a1c71');g.addColorStop(.5,'#d76d77');g.addColorStop(1,'#ffaf7b');x.fillStyle=g;x.fillRect(0,0,300,300);
+  x.fillStyle='#fff7d6';x.beginPath();x.arc(150,130,60,0,7);x.fill();x.fillStyle='#101020';x.fillRect(0,230,300,70);
+  a.setNowPlaying({title:'Test song',artist:'Test artist',thumbUrl:c.toDataURL()});setTimeout(()=>{a.set({shape:a.shapes().indexOf('Album')});a._warm(400);},400);
+}
+if(q.get('n'))setTimeout(()=>{a.set({shape:a.shapes().indexOf(q.get('n'))});a._warm(300);},200);
+if(q.get('threads'))setTimeout(()=>{for(let k=0;k<10;k++)a.pulse(DATA.nodes.slice().sort((m,n)=>n.deg-m.deg)[k].path);},400);
+if(q.get('tour'))setTimeout(()=>a.set({tour:true}),300);
+if(q.get('play'))setTimeout(()=>document.querySelector('.abyss-time button').click(),300);
+if(q.get('pulse'))setTimeout(()=>a.pulse(DATA.nodes.slice().sort((m,n)=>n.deg-m.deg)[0].path),1500);
+a._warm(+(q.get('warm')||260));
+if(q.get('dbg')){const pre=document.body.appendChild(document.createElement('pre'));pre.id='dbg';setInterval(()=>{pre.textContent=JSON.stringify(a._dbg());},100);}
+if(q.get('zoom'))document.querySelector('canvas').dispatchEvent(new WheelEvent('wheel',{deltaY:Math.log(+q.get('zoom')/27)/0.0012,clientX:750,clientY:450,cancelable:true}));
+</script>
