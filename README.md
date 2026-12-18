@@ -55,6 +55,16 @@ Everything is set in the panel that opens with `C`.
 | `/` | search |
 | `L` | training: record a song with your own marks (keys `1`–`5`) |
 
+## As a desktop wallpaper
+
+The same renderer runs as a [Wallpaper Engine](https://www.wallpaperengine.io/) web wallpaper: the particles fill the desktop, with the clock and date above and the track that is playing below. While music plays, its album cover is the shape. Wallpaper Engine supplies the sound and the track, so no helper scripts are involved.
+
+1. Run `python build.py dist`.
+2. In Wallpaper Engine, open the Wallpaper Editor and drag `dist/wallpaper/index.html` onto "Create Wallpaper".
+3. Shape, clock, track, brightness, dust and the rest are set in the wallpaper's properties.
+
+It shows the made-up vault unless there is a `data.js` from `export_data.py` next to `build.py` when you build.
+
 ## Folder colours
 
 Every top folder gets a colour worked out from its name. To choose the colours yourself, put a `palette.json` next to `main.js` (see `palette.example.json`) and reload Obsidian.

@@ -49,6 +49,8 @@ if(q.get('album')){ // a made-up cover: a gradient with a bright disc
   x.fillStyle='#fff7d6';x.beginPath();x.arc(150,130,60,0,7);x.fill();x.fillStyle='#101020';x.fillRect(0,230,300,70);
   a.setNowPlaying({title:'Test song',artist:'Test artist',thumbUrl:c.toDataURL()});setTimeout(()=>{a.set({shape:a.shapes().indexOf('Album')});a._warm(400);},400);
 }
+if(q.get('yaw'))[250,500,900].forEach(ms=>setTimeout(()=>a._cam(+q.get('yaw')),ms));
+if(q.get('bench')){const o=[];for(const nm of q.get('bench').split(',')){console.log('BENCH set '+nm);a.set({shape:a.shapes().indexOf(nm)});console.log('BENCH warm '+nm);const t0=performance.now();a._warm(20);console.log('BENCH done '+nm+' '+((performance.now()-t0)/20).toFixed(2));o.push(nm+' '+((performance.now()-t0)/20).toFixed(2)+' ms/step');}const pre=document.body.appendChild(document.createElement('pre'));pre.id='sim';pre.textContent=o.join(' | ');}
 if(q.get('n'))setTimeout(()=>{a.set({shape:a.shapes().indexOf(q.get('n'))});a._warm(300);},200);
 if(q.get('threads'))setTimeout(()=>{for(let k=0;k<10;k++)a.pulse(DATA.nodes.slice().sort((m,n)=>n.deg-m.deg)[k].path);},400);
 if(q.get('tour'))setTimeout(()=>a.set({tour:true}),300);

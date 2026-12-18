@@ -18,7 +18,7 @@ const ABYSS_DEFAULTS = {
 	mPan: true, mTint: false, mSize: false, mZoom: false, mSpin: false, mNotes: true,
 	mWave: true, mBristle: true, mFlow: true, mHaze: true, mTrails: true, mDrop: true, mBreath: true, mSway: true, mSections: true, mThreads: true, audioDevice: '', album: false, tourPace: 1, daily: false, tour: false, timeline: false, recSeconds: 10,
 	songs: {},
-	saveBg: true, still: false, shapeMove: 1,
+	saveBg: true, still: false, shapeMove: 1, far: 1,      // far: how far back the camera stands (the wallpaper leaves room for its text)
 	drag: 'pan', idle: 5, trans: 'stream', transTime: 6, fpsCap: 60,
 };
 
@@ -644,6 +644,84 @@ void main() {
 		x.beginPath(); x.moveTo(118, 72); x.lineTo(247, 46); x.lineTo(247, 84); x.lineTo(118, 110); x.closePath(); x.fill();
 		const pts = sampleImage(c); if (pts) SHAPES.push(imageShape({ name: 'Note', pts, mono: true }));
 	}
+	// ---------- Lounge: a late bar, made for slow and sad songs ----------
+	// A grand piano with its lid open, a small drum kit and a singer at a microphone under one spotlight. She holds out a
+	// hand and lets light fall from it to the floor: more when there is more sound, a thin thread when it is quiet. Notes
+	// that are played rise out of the piano. Nothing here jumps; the drums only breathe.
+	try {
+		const sil = (w, h, draw) => {          // a drawing becomes a list of the points it covers
+			const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
+			x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round'; draw(x);
+			const d = x.getImageData(0, 0, w, h).data, pts = [];
+			for (let yy = 0; yy < h; yy += 2) for (let xx = (yy >> 1) & 1; xx < w; xx += 2) if (d[(yy * w + xx) * 4 + 3] > 128) pts.push(xx, yy);
+			return pts;
+		};
+		const line = (x, pts, lw) => { x.lineWidth = lw; x.beginPath(); pts.forEach((q, k) => (k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.stroke(); };
+		const WOMAN = sil(300, 300, x => {
+			x.beginPath(); x.ellipse(148, 36, 21, 25, 0, 0, 7); x.fill();                                   // head
+			x.beginPath(); x.moveTo(160, 14); x.bezierCurveTo(196, 30, 190, 96, 184, 126); x.lineTo(168, 122); x.bezierCurveTo(172, 90, 170, 60, 156, 44); x.closePath(); x.fill();   // long hair down her back
+			x.fillRect(142, 58, 11, 16);                                                                    // neck
+			x.beginPath(); x.moveTo(112, 80); x.quadraticCurveTo(148, 66, 180, 80); x.lineTo(163, 136); x.lineTo(136, 136); x.closePath(); x.fill();      // shoulders narrowing to the waist
+			x.beginPath(); x.moveTo(136, 132); x.bezierCurveTo(122, 176, 112, 236, 92, 290); x.lineTo(214, 290); x.bezierCurveTo(196, 236, 180, 176, 163, 132); x.closePath(); x.fill();   // the long dress
+			line(x, [[118, 86], [92, 118], [66, 146]], 12); x.beginPath(); x.ellipse(57, 152, 12, 6, -0.5, 0, 7); x.fill();      // the arm held out, hand open
+			line(x, [[176, 88], [190, 132], [184, 176]], 10);                                               // the other arm at her side
+		});
+		const GRAND = sil(420, 300, x => {
+			x.beginPath(); x.moveTo(60, 150); x.lineTo(345, 150); x.quadraticCurveTo(394, 152, 394, 169); x.quadraticCurveTo(394, 188, 345, 188); x.lineTo(60, 188); x.closePath(); x.fill();   // the body, tail rounded
+			x.fillRect(30, 166, 40, 15);                                                                    // the keyboard
+			[78, 215, 362].forEach(lx => { x.fillRect(lx, 188, 8, 88); x.fillRect(lx - 3, 276, 14, 7); });  // three legs
+			line(x, [[108, 188], [108, 262]], 3); line(x, [[97, 265], [121, 265]], 4);                      // the pedals
+			line(x, [[64, 147], [84, 58], [352, 58], [392, 147]], 5);                                       // the lid, open
+			line(x, [[300, 148], [322, 60]], 3);                                                            // the stick that holds it
+			line(x, [[110, 118], [330, 118]], 1.5); line(x, [[100, 96], [338, 96]], 1.5); line(x, [[92, 76], [346, 76]], 1.5);   // strings, seen in the lid
+			x.fillRect(0, 212, 26, 6); line(x, [[3, 218], [3, 282]], 3); line(x, [[23, 218], [23, 282]], 3);   // the bench
+		});
+		if (WOMAN.length > 200 && GRAND.length > 200) SHAPES.push({ name: 'Lounge', dist: 23, pitch: 0.06, smear: 1.6, flat: true, sway: 0.4, live: true, dustScale: 1.5, starScale: 0.75, fn(i, s, fi, gx, gy, gz, t, star) {
+			const f = fr1(fi), on = audio.on, FL = -6.6, a = fi * GOLD, lvl = on ? Math.min(1, audio.levelS * 1.6) : 0.4;
+			if (s < 0.3) {                         // the singer
+				if (!star && Math.abs(gy) > 0.75) {
+					// what she lets fall: it gathers in her hand, slips off and sinks slowly to the floor, where it spreads out
+					const ph = fr1(fi * 7.31), HX = -3.75, HY = -0.75;
+					if (ph > 0.22 + 0.7 * lvl) { out[0] = HX + gx * 0.13; out[1] = HY + 0.14 + Math.abs(gz) * 0.07; out[2] = 0.3 + gy * 0.05; return; }
+					const u = (t * 0.3 + ph * 9.7) % 1, drop = u * u, w = 0.05 + 0.3 * drop;
+					if (u > 0.9) { const sp = (u - 0.9) * 10; out[0] = HX + gx * (0.3 + 1.6 * sp); out[1] = FL + 0.05; out[2] = 0.3 + gz * (0.3 + 1.2 * sp); return; }
+					out[0] = HX + Math.sin(t * 0.5 + ph * 30) * 0.35 * drop + gx * w; out[1] = HY - (HY - FL) * drop / 0.81; out[2] = 0.3 + gz * w; return;
+				}
+				const k = Math.floor(f * (WOMAN.length >> 1)) * 2, px = WOMAN[k], py = WOMAN[k + 1], sc = 12 / 270, up = 1 - py / 300;
+				out[0] = 0.4 + (px - 150) * sc + Math.sin(t * 0.42) * 0.16 * up + gx * 0.02; out[1] = FL + (290 - py) * sc; out[2] = gz * 0.1;      // she sways a little
+			} else if (s < 0.56) {                 // the grand piano
+				if (!star && Math.abs(gz) > 1.15) {      // the notes being played rise out of it
+					const ph = fr1(fi * 3.71), act = on ? Math.min(1, (audio.env8[3] + audio.env8[4] + audio.env8[5]) * 0.6) : 0.3;
+					if (ph < 0.08 + act * 0.75) { const u = (t * 0.24 + ph * 13.3) % 1; out[0] = -11.4 + fr1(fi * 5.13) * 7.6 + Math.sin(t * 0.5 + ph * 20) * 0.4 * u; out[1] = -2.9 + u * 6; out[2] = -2.4 + gy * 0.4; return; }
+				}
+				const k = Math.floor(f * (GRAND.length >> 1)) * 2, px = GRAND[k], py = GRAND[k + 1], body = py > 148 && py < 190;
+				out[0] = -13.7 + px * 0.0262 + gx * 0.02; out[1] = FL + (284 - py) * 0.0262; out[2] = -2.5 + gz * (body ? 0.55 : 0.12);
+			} else if (s < 0.75) {                 // the small kit: it only breathes with the hits
+				const u = (s - 0.56) / 0.19, X0 = 8.2, Z = -3, soft = 0.45, rim = !star && Math.abs(gy) > 1.0;
+				const disc = (cx, cy, rx, ry, lift, tilt) => { const r = rim ? 1 : Math.sqrt(f); out[0] = cx + Math.cos(a) * rx * r; out[1] = cy + Math.sin(a) * ry * r + lift * (1 - r * r) + Math.cos(a) * rx * r * tilt; out[2] = Z + gz * 0.05; };
+				const stand = (cx, top) => { out[0] = cx + gx * 0.02; out[1] = FL + fr1(fi * 2.3) * (top - FL); out[2] = Z + gz * 0.02; };
+				const k = on ? audio.hit[0] * soft : 0.1 * Math.pow(Math.max(0, Math.sin(t * 1.1)), 6), sn = on ? audio.hit[1] * soft : 0, hh = on ? audio.hit[2] * soft : 0;
+				if (u < 0.36) { const r = rim ? 1 : Math.sqrt(f), R = 1.75 * (1 + 0.05 * k); out[0] = X0 + Math.cos(a) * R * r; out[1] = -4.75 + Math.sin(a) * R * r; out[2] = Z + 1 + k * 1.1 * (1 - r * r); }      // bass drum, facing you
+				else if (u < 0.5) { if (!star && Math.abs(gz) > 1.2) stand(X0 - 2.9, -3.5); else disc(X0 - 2.9, -3.4, 1.0, 0.28, sn * 0.5, 0); }                       // snare
+				else if (u < 0.62) { if (!star && Math.abs(gz) > 1.2) stand(X0 - 4.5, -2.3); else disc(X0 - 4.5, -2.3 + (f > 0.5 ? 0.1 + hh * 0.25 : 0), 0.9, 0.17, 0, 0); }   // hi-hat: two plates that part a little
+				else if (u < 0.76) { if (!star && Math.abs(gz) > 1.2) stand(X0 + 2.9 + (f - 0.5) * 1.6, -4.2); else disc(X0 + 2.9, -4.1, 1.15, 0.32, k * 0.3, 0); }       // floor tom on its legs
+				else if (u < 0.9) { if (!star && Math.abs(gz) > 1.2) stand(X0 + 2.3, -1.2); else disc(X0 + 2.3, -1.1, 1.35, 0.3, 0, 0.16 + 0.05 * Math.sin(t * 0.7) + hh * 0.08); }   // a ride cymbal, swaying
+				else disc(X0 - 0.3, -2.55, 0.95, 0.3, k * 0.25, -0.08);                                                                                           // the tom on the bass drum
+			} else if (s < 0.85) {                 // the stage and the microphone
+				const u = (s - 0.75) / 0.1;
+				if (u < 0.22) { const top = 4.0, q = fr1(fi * 2.3); if (q > 0.9) { out[0] = -1.05 + gx * 0.09; out[1] = top + 0.12 + gy * 0.09; out[2] = 0.5 + gz * 0.09; } else { out[0] = -1.75 + 0.7 * Math.max(0, q / 0.9 * 4 - 3) + gx * 0.015; out[1] = FL + q / 0.9 * (top - FL); out[2] = 0.5; } }
+				else { const e = f * 3, q = (e % 1) * 2 - 1, ed = Math.floor(e), face = !star && Math.abs(gy) > 0.9 ? -fr1(fi * 4.1) * 0.8 : 0;      // the edge of a low platform
+					out[0] = ed === 0 ? q * 14.5 : ed === 1 ? -14.5 : 14.5; out[1] = FL - 0.08 + (ed === 0 ? face : 0); out[2] = ed === 0 ? 3.4 : -1.6 + q * 5; }
+			} else {                               // the light: a pool of it on the floor around her, and three lamps over the back of the room
+				const u = (s - 0.85) / 0.15;
+				if (u < 0.45) { const rr = !star && Math.abs(gy) > 0.9 ? 1 : Math.sqrt(fr1(fi * 1.7)), br = 1 + 0.04 * Math.sin(t * 0.35); out[0] = -0.6 + Math.cos(a) * 4.4 * rr * br; out[1] = FL + 0.03; out[2] = 0.5 + Math.sin(a) * 1.9 * rr * br; }
+				else { const j = Math.min(2, Math.floor((u - 0.45) / 0.55 * 3)), lx = (j - 1) * 8.5 - 1, q = fr1(fi * 1.9), LZ = -4.5;
+					if (q < 0.2) { out[0] = lx; out[1] = 8.1 + q / 0.2 * 3.6; out[2] = LZ; }                                                              // the cord
+					else if (q < 0.42) { out[0] = lx + gx * 0.16; out[1] = 7.25 + gy * 0.14; out[2] = LZ + gz * 0.16; }                                   // the bulb
+					else { const top = q > 0.8, r = top ? 0.55 : 1.55; out[0] = lx + Math.cos(a) * r; out[1] = top ? 8.05 : 7.3; out[2] = LZ + Math.sin(a) * r; } }   // the shade: a wide rim and a narrow top
+			}
+		} });
+	} catch (e) { /* no canvas to draw on: the shape is left out */ }
 	const BUILTIN = SHAPES.length;
 	function imageShape(im) {
 		const P = im.pts, M = Math.floor(P.length / 5), SC = 18 / 256;
@@ -1622,15 +1700,15 @@ void main() {
 		if (S.tour) tourFrame(t, dt, real);
 		else if (show) {
 			const k = Math.min(1, dt * 0.8);
-			if (v.flat) { cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.yaw += (0.55 * Math.sin(t * 0.2) - cam.yaw) * Math.min(1, dt * 1.0); } else cam.yaw += real * 0.11;
-			cam.pitch += (v.pitch + 0.2 * Math.sin(t * 0.13) - cam.pitch) * k; cam.dist += (v.dist * (0.92 + 0.1 * Math.sin(t * 0.09)) - cam.dist) * k;
+			if (v.flat) { cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.yaw += (0.55 * (v.sway || 1) * Math.sin(t * 0.2) - cam.yaw) * Math.min(1, dt * 1.0); } else cam.yaw += real * 0.11;
+			cam.pitch += (v.pitch + 0.2 * Math.sin(t * 0.13) - cam.pitch) * k; cam.dist += (v.dist * S.far * (0.92 + 0.1 * Math.sin(t * 0.09)) - cam.dist) * k;
 		} else {
 			// rotation rests while you are working and comes back a while after the last input
 			const want = !drag && !stillNow && t - lastInput > S.idle ? 1 : 0; spinAmt += (want - spinAmt) * Math.min(1, dt * (want ? 0.35 : 6));
-			if (v.flat && !cam.free) { cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.yaw += (0.5 * Math.sin(t * 0.18) * Math.min(1, Math.abs(S.spin) * 2) - cam.yaw) * Math.min(1, dt * 1.0); }
+			if (v.flat && !cam.free) { cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.yaw += (0.5 * (v.sway || 1) * Math.sin(t * 0.18) * Math.min(1, Math.abs(S.spin) * 2) - cam.yaw) * Math.min(1, dt * 1.0); }
 			else if (audio.on && S.mSway && S.spin !== 0) { const wv = 0.14 + 0.2 * audio.mood; swayT += real * wv * spinAmt * (1 + 1.6 * audio.sec.build); cam.yaw += real * spinAmt * 0.6 * wv * Math.cos(swayT) * Math.min(2.5, Math.abs(S.spin) * 2 + 0.6); }      // slower and smaller in a calm song
 			else cam.yaw += real * 0.06 * S.spin * spinAmt + (S.mSpin && audio.on && !drag ? real * 0.3 * audio.levelS * Math.min(2, S.musicAmt) * (S.spin < 0 ? -1 : 1) : 0);
-			if (!drag && !cam.free) { const k = Math.min(1, dt * 1.2); cam.pitch += (v.pitch - cam.pitch) * k; cam.dist += (v.dist - cam.dist) * k; }
+			if (!drag && !cam.free) { const k = Math.min(1, dt * 1.2); cam.pitch += (v.pitch - cam.pitch) * k; cam.dist += (v.dist * S.far - cam.dist) * k; }
 		}
 		if (cam.follow >= 0 && cam.follow < N) { const k = Math.min(1, dt * 1.6), f = cam.follow * 3; for (let j = 0; j < 3; j++) cam.c[j] += (cur[f + j] - cam.c[j]) * k; }
 		else if (!S.tour && (recentre || show)) { const k = Math.min(1, dt * 2.5); for (let j = 0; j < 3; j++) cam.c[j] += (0 - cam.c[j]) * k; if (Math.hypot(cam.c[0], cam.c[1], cam.c[2]) < 0.01) recentre = false; }
@@ -1902,6 +1980,7 @@ void main() {
 		set, setShow, pulse, setNowPlaying, setPosition, record, addText,
 		// for tests: feed one reading and advance the listening by dt seconds, without drawing
 		_tick(dt, vals) { frozen = true; takeSpectrum(vals); tNow += dt; audio.fedAt = tNow; readAudio(dt); pushHist(dt, animT); return audio.sec.label; },
+		_cam(yaw, pitch, dist) { cam.yaw = yaw; if (pitch !== undefined) cam.pitch = pitch; if (dist) cam.dist = dist; },
 		_dbg() { const X = audio.sec, r = v => Math.round(v * 100) / 100; return { on: audio.on, state: X.state, bs: r(X.bs), build: r(X.build), rest: r(X.rest), cen: r(X.cen), bass: r(X.bass), bassLong: r(X.bassLong), high: r(X.high), lvl: r(X.lvl), roll: r(X.roll), sw: r(X.sw), mood: r(audio.mood), mem: X.mem, got: X.got, songT: r(songT()), clockBad: X.clockBad, hype: r(X.hype), rate: r(audio.rate), flux: r(audio.flux), rel: r(X.rel), label: X.label, sinceKick: r(tNow - X.lastKick), frames: frameNo }; },
 		feedSpectrum(vals) { audio.fedAt = tNow; if (S.musicDelay > 0) { audio.queue.push([performance.now(), vals]); if (audio.queue.length > 80) audio.queue.shift(); } else takeSpectrum(vals); },
 		shapes: () => SHAPES.map(s => s.name), anims: ANIMS, addImageFile,

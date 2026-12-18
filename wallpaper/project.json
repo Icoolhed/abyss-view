@@ -1,0 +1,37 @@
+{
+	"description": "Your notes as glowing particles that form shapes and react to the music. The cover of the track that is playing becomes a shape.",
+	"file": "index.html",
+	"general": {
+		"properties": {
+			"mode": {
+				"order": 100,
+				"text": "Shape",
+				"type": "combo",
+				"value": "album",
+				"options": [
+					{ "label": "Album cover while music plays", "value": "album" },
+					{ "label": "Shuffle all shapes", "value": "shuffle" },
+					{ "label": "Lounge", "value": "Lounge" },
+					{ "label": "Galaxy", "value": "Galaxy" },
+					{ "label": "Clusters", "value": "Clusters" },
+					{ "label": "Saturn", "value": "Saturn" },
+					{ "label": "Equalizer", "value": "Equalizer" }
+				]
+			},
+			"changeevery": { "order": 101, "text": "Seconds between shapes", "type": "slider", "value": 90, "min": 20, "max": 600, "fraction": false },
+			"showclock": { "order": 102, "text": "Clock and date", "type": "bool", "value": true },
+			"showtrack": { "order": 103, "text": "Track and artist", "type": "bool", "value": true },
+			"brightness": { "order": 104, "text": "Brightness", "type": "slider", "value": 1, "min": 0.3, "max": 2, "fraction": true, "precision": 3 },
+			"dust": { "order": 105, "text": "Amount of dust", "type": "slider", "value": 1, "min": 0.2, "max": 2, "fraction": true, "precision": 3 },
+			"reaction": { "order": 106, "text": "Music reaction", "type": "slider", "value": 1, "min": 0, "max": 2, "fraction": true, "precision": 3 },
+			"sensitivity": { "order": 107, "text": "Sound sensitivity", "type": "slider", "value": 1, "min": 0.2, "max": 5, "fraction": true, "precision": 3 },
+			"rotation": { "order": 108, "text": "Rotation", "type": "slider", "value": 1, "min": 0, "max": 3, "fraction": true, "precision": 3 },
+			"size": { "order": 110, "text": "Size of the shape", "type": "slider", "value": 1, "min": 0.5, "max": 1.6, "fraction": true, "precision": 3 },
+			"speed": { "order": 109, "text": "Speed", "type": "slider", "value": 0.4, "min": 0, "max": 1.5, "fraction": true, "precision": 3 }
+		},
+		"supportsaudioprocessing": true
+	},
+	"tags": [ "Abstract" ],
+	"title": "Abyss",
+	"type": "web"
+}

@@ -10,3 +10,14 @@ open(os.path.join(out, 'styles.css'), 'w', encoding='utf-8', newline='\n').write
 manifest = {"id": "abyss-view", "name": "Abyss", "version": "0.6.0", "minAppVersion": "1.4.0", "description": "Your vault as glowing particles that form shapes and react to the music you are playing.", "author": "Icoolhed", "authorUrl": "https://github.com/Icoolhed", "isDesktopOnly": True}
 for folder in (out, here): json.dump(manifest, open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=2)
 print('built', out)
+
+# The Wallpaper Engine version: the same renderer with its own page around it. Import dist/wallpaper/index.html in the
+# Wallpaper Engine editor. A data.js made by export_data.py (your own vault) is included if there is one; otherwise the
+# wallpaper shows the made-up vault.
+import shutil
+wall = os.path.join(out, 'wallpaper'); os.makedirs(wall, exist_ok=True)
+for name in os.listdir(os.path.join(here, 'wallpaper')): shutil.copy(os.path.join(here, 'wallpaper', name), os.path.join(wall, name))
+for name in ('core.js', 'styles.css', 'demo-data.js'): shutil.copy(os.path.join(here, name), os.path.join(wall, name))
+own = os.path.join(here, 'data.js')
+open(os.path.join(wall, 'data.js'), 'w', encoding='utf-8', newline='\n').write(open(own, encoding='utf-8').read() if os.path.exists(own) else '// your own vault goes here: python export_data.py <vault folder> data.js\n')
+print('built', wall)
