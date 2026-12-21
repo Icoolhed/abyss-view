@@ -1649,6 +1649,7 @@ void main() {
 		chip('timeline', 'time travel  t', () => set({ timeline: !S.timeline }));
 		chip('rec', 'record  r', () => record());
 		chip('still', 'still  x', () => set({ still: !S.still }));
+		chip('home', 'reset camera  h', resetCam);
 		chip('train', 'train  l', () => (train ? trainStop() : trainStart())); trainShow();
 		ui.fps = el('abyss-fps', hint);
 		el('abyss-keys', hint, 'drag pan · right-drag rotate · scroll zoom · click fly to note · click again open · h home · space next shape · a animation');
@@ -1999,6 +2000,8 @@ void main() {
 		placeNames();
 		if (hover >= 0) placeTip();
 	}
+	// Back to where the shape is seen from: centred, at its own distance and angle, whatever you have dragged or flown to.
+	function resetCam() { cam.follow = -1; cam.free = false; recentre = true; if (S.tour) set({ tour: false }); }
 	function placeTip() { project(cur[hover * 3], cur[hover * 3 + 1], cur[hover * 3 + 2], pr); tip.style.transform = `translate(${(pr.x + 14).toFixed(1)}px, ${(pr.y - 10).toFixed(1)}px)`; }
 
 	// ---------- interaction ----------
@@ -2082,7 +2085,7 @@ void main() {
 		else if (train && e.key >= '1' && e.key <= '5') trainMark(+e.key - 1);
 		else if (e.key === '/') { e.preventDefault(); if (ui.search) ui.search.focus(); }
 		else if (e.key === 'Escape' && show) { e.preventDefault(); e.stopPropagation(); setShow(false); }
-		else if (k === 'h' || e.key === 'Home') { cam.follow = -1; cam.free = false; recentre = true; }
+		else if (k === 'h' || e.key === 'Home') resetCam();
 		else if (e.key >= '1' && e.key <= '9') set({ shape: Math.min(L - 1, +e.key - 1) });
 	});
 	on(document, 'fullscreenchange', () => { if (show && document.fullscreenElement !== root) setShow(false); });
