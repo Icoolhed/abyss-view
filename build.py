@@ -7,7 +7,7 @@ wrap = open(os.path.join(here, 'wrapper.js'), encoding='utf-8').read().replace('
 assert 'module.exports = {' not in core
 open(os.path.join(out, 'main.js'), 'w', encoding='utf-8', newline='\n').write("'use strict';\n" + core + wrap)
 open(os.path.join(out, 'styles.css'), 'w', encoding='utf-8', newline='\n').write(open(os.path.join(here, 'styles.css'), encoding='utf-8').read())
-manifest = {"id": "abyss-view", "name": "Abyss", "version": "0.6.0", "minAppVersion": "1.4.0", "description": "Your vault as glowing particles that form shapes and react to the music you are playing.", "author": "Icoolhed", "authorUrl": "https://github.com/Icoolhed", "isDesktopOnly": True}
+manifest = {"id": "abyss-view", "name": "Abyss", "version": "0.7.0", "minAppVersion": "1.4.0", "description": "Your vault as glowing particles that form shapes and react to the music you are playing.", "author": "Icoolhed", "authorUrl": "https://github.com/Icoolhed", "isDesktopOnly": True}
 for folder in (out, here): json.dump(manifest, open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=2)
 print('built', out)
 
