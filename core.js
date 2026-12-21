@@ -18,7 +18,7 @@ const ABYSS_DEFAULTS = {
 	mPan: true, mTint: false, mSize: false, mZoom: false, mSpin: false, mNotes: true,
 	mWave: true, mBristle: true, mFlow: true, mHaze: true, mTrails: true, mDrop: true, mBreath: true, mSway: true, mSections: true, mThreads: true, audioDevice: '', album: false, tourPace: 1, daily: false, tour: false, timeline: false, recSeconds: 10,
 	songs: {},
-	saveBg: true, still: false, shapeMove: 1, far: 1,      // far: how far back the camera stands (the wallpaper leaves room for its text)
+	saveBg: true, still: false, shapeMove: 1, shapeName: '', dailyKey: '', far: 1,      // far: how far back the camera stands (the wallpaper leaves room for its text)
 	drag: 'pan', idle: 5, trans: 'stream', transTime: 6, fpsCap: 60,
 };
 
@@ -760,7 +760,10 @@ void main() {
 		SHAPES.length = BUILTIN;
 		(S.images || []).forEach(im => { if (im && im.pts && im.pts.length >= 250) SHAPES.push(imageShape(im)); });
 		if (albumIm && S.album) SHAPES.push(imageShape(albumIm));
-		if (!(S.shape >= 0 && S.shape < SHAPES.length)) S.shape = 0;
+		const want = S.shapeName ? SHAPES.findIndex(sh => sh.name === S.shapeName) : -1;
+		if (want >= 0) S.shape = want;
+		else if (!(S.shape >= 0 && S.shape < SHAPES.length)) S.shape = 0;          // the name is kept: if it is the album cover, it comes back when the cover does
+		else if (!S.shapeName) S.shapeName = SHAPES[S.shape].name;
 	}
 	// Text drawn large and sampled like a picture. Used for the note glyph and for "text as a shape".
 	function textPoints(text, font) {
@@ -1402,9 +1405,11 @@ void main() {
 	}
 	function applyDaily() {
 		if (!S.daily) { describeDaily(); if (tone[0] !== 1 || tone[1] !== 1 || tone[2] !== 1) { tone = [1, 1, 1]; recolor(); } return; }
-		const pl = dayPlan(), idx = SHAPES.findIndex(sh => sh.name === pl.name);
+		const pl = dayPlan(), idx = SHAPES.findIndex(sh => sh.name === pl.name), key = new Date().toDateString() + '/' + pl.per;
 		tone = pl.rgb; describeDaily();
-		if (idx >= 0 && idx !== S.shape) set({ shape: idx }); else recolor();
+		// Only when a new part of the day begins. A shape you pick yourself stays until then.
+		if (key !== S.dailyKey) { S.dailyKey = key; if (idx >= 0 && idx !== S.shape) { set({ shape: idx }); return; } if (opts.onSettings) opts.onSettings(Object.assign({}, S)); }
+		recolor();
 	}
 
 	// ---------- record a loop ----------
@@ -1661,12 +1666,13 @@ void main() {
 	function set(patch, live) {
 		const before = Object.assign({}, S); Object.assign(S, patch);
 		const ch = k => S[k] !== before[k];
+		if (ch('shape') && SHAPES[S.shape]) S.shapeName = SHAPES[S.shape].name;
 		if (ch('shape') || ch('anim')) { lastSwitch = tNow; if (ch('shape')) { cam.free = false; cam.follow = -1; recentre = true; const ti = TRANS.indexOf(S.trans); transType = S.trans === 'random' ? 1 + Math.floor(Math.random() * 3) : ti < 0 ? 1 : ti; transT0 = tNow; from.set(cur); } if (show) flashCaption(); }
 		if (ch('starSize') || ch('dustSize')) resizeSprites();
 		if (ch('mByProject') || ch('shape')) setPhases();
 		if (ch('music') || (ch('audioDevice') && S.music)) { if (S.music) startAudio(); else stopAudio(); }
 		if (ch('album')) { if (!S.album) albumIm = null; syncShapes(); buildPanel(); if (opts.onAlbum) opts.onAlbum(S.album); }
-		if (ch('daily')) applyDaily();
+		if (ch('daily')) { if (S.daily) S.dailyKey = ''; applyDaily(); }
 		if (ch('timeline') && !S.timeline) { timePlay = false; timeCut = 1; if (computeHidden(true)) recolor(); }
 		if (ch('tour')) { tourSeen = []; tour.to = -1; tour.seen = 0; tour.speed = 0; cam.follow = -1; if (S.tour) { for (let i = 0; i < STREAKS * 3; i++) spos[i] = 1e4; } else { cam.free = false; recentre = true; } }
 		if (['glow', 'links', 'bg', 'bright', 'color', 'hue', 'sat', 'imgColor'].some(ch) || ch('shape')) { resizeSprites(); recolor(); }
