@@ -27,6 +27,12 @@
 			"sensitivity": { "order": 107, "text": "Sound sensitivity", "type": "slider", "value": 1, "min": 0.2, "max": 5, "fraction": true, "precision": 3 },
 			"rotation": { "order": 108, "text": "Rotation", "type": "slider", "value": 1, "min": 0, "max": 3, "fraction": true, "precision": 3 },
 			"size": { "order": 110, "text": "Size of the shape", "type": "slider", "value": 1, "min": 0.5, "max": 1.6, "fraction": true, "precision": 3 },
+			"songparts": { "order": 120, "text": "Album: song parts shape the picture", "type": "bool", "value": true },
+			"covercolours": { "order": 121, "text": "Album: cover colours fill the room", "type": "bool", "value": true },
+			"drawwithsong": { "order": 122, "text": "Album: drawn as the song plays", "type": "bool", "value": true },
+			"recentcovers": { "order": 123, "text": "Album: recent covers beside it", "type": "bool", "value": true },
+			"depth": { "order": 124, "text": "Album: depth", "type": "bool", "value": true },
+			"lyrics": { "order": 125, "text": "Album: lyrics (sends title and artist to lrclib.net)", "type": "bool", "value": false },
 			"speed": { "order": 109, "text": "Speed", "type": "slider", "value": 0.4, "min": 0, "max": 1.5, "fraction": true, "precision": 3 }
 		},
 		"supportsaudioprocessing": true

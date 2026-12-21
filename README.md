@@ -17,7 +17,7 @@ The screenshots show a made-up demo vault.
 - **Music reaction.** Listens to a sound output you choose and reacts to hits (kick, snare, hi-hat), pitch and stereo balance rather than to loudness. A calm song glows and drifts; a hard one gets pressure waves and flashes. Each effect can be switched on or off on its own.
 - **Song parts.** Tells calm parts, build-ups, drops, lifts, breaks, intro and outro apart, and remembers each song it has heard: the next time, the drops land on the beat.
 - **Sound shapes.** Equalizer, spectrum, waveform, piano (with the notes being played), drum kit, concert and others.
-- **Album cover as a shape.** The cover of the track that is playing, drawn in particles.
+- **Album cover as a shape.** The cover of the track that is playing, drawn in particles. The song's parts shape it (a build-up lifts points off, a drop throws it apart, the outro runs down like sand), its colours fill the room, it is drawn as the song plays, the covers played before it stay beside it, and the line being sung can be shown under it. Each of these has its own switch.
 - **Getting around.** Drag to pan, scroll to zoom, click a note to fly to it and click again to open it. Search by name or `#tag`.
 - **Modes.** Shuffle, presentation mode (full screen), a flight from note to note, time travel through the vault's history, and recording to a video file.
 - **Stand still.** Press `X` and nothing moves by itself, so you can read the notes. Speed, the shapes' own motion and the camera rotation each have a slider that goes down to off.
@@ -71,10 +71,11 @@ Every top folder gets a colour worked out from its name. To choose the colours y
 
 ## Privacy
 
-Nothing leaves your computer.
+Nothing leaves your computer unless you switch lyrics on.
 
 - `audio.ps1` listens to one sound output through Windows loopback and hands the plugin loudness numbers per frequency band. The sound itself is never saved.
 - `nowplaying.ps1` reads what Windows already shows in its media controls: title, artist, cover and position.
+- **Lyrics are the one exception, and they are off by default.** With "Lyrics" switched on, the title and artist of the track are sent to [lrclib.net](https://lrclib.net) to find the words.
 - What the plugin learns about a song (its quietest and fullest level, and where its drops are) is saved in the plugin's own settings file in your vault.
 
 ## Build

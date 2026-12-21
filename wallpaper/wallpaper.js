@@ -4,6 +4,7 @@
 (function () {
 	'use strict';
 	const $ = id => document.getElementById(id);
+	const lyricEl = $('lyric');
 	const root = $('abyss'), clockEl = $('clock'), dateEl = $('date'), trackEl = $('track'), artistEl = $('artist'), barEl = $('bar'), barFill = $('bar-fill'), topEl = $('top'), bottomEl = $('bottom');
 
 	// what the wallpaper has learned about each song is kept between sessions
@@ -15,6 +16,14 @@
 	};
 	const abyss = createAbyss(root, DATA, {
 		settings, onOpen() {}, onAudioDevice() {}, onAlbum() {}, listAudio: cb => cb([]),
+		// the cover's colours on the text, and the line being sung (only fetched while "Lyrics" is on: the title and the
+		// artist go to lrclib.net, nothing else)
+		onPalette: pal => { document.documentElement.style.setProperty('--accent', pal ? pal[0] : '#7ff0d6'); },
+		onLyric: text => { lyricEl.textContent = text; lyricEl.classList.toggle('is-on', !!text); },
+		fetchLyrics: (title, artist, dur, cb) => {
+			const pick = (list, dur) => { const ok = (Array.isArray(list) ? list : []).filter(x => x && x.syncedLyrics); if (!ok.length) return ''; if (dur > 0) ok.sort((a, b) => Math.abs((a.duration || 0) - dur) - Math.abs((b.duration || 0) - dur)); return ok[0].syncedLyrics; };
+			fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(title) + '&artist_name=' + encodeURIComponent(artist)).then(r => r.json()).then(j => cb(pick(j, dur))).catch(() => cb(''));
+		},
 		onSettings: s => { try { localStorage.setItem('abyss-wallpaper', JSON.stringify({ songs: s.songs || {} })); } catch (e) { /* no storage: nothing is remembered */ } },
 	});
 
@@ -89,19 +98,24 @@
 			if (p.rotation) abyss.set({ spin: p.rotation.value });
 			if (p.speed) abyss.set({ speed: p.speed.value });
 			if (p.changeevery) abyss.set({ shuffleEvery: p.changeevery.value });
+			for (const [key, name] of [['songparts', 'aParts'], ['covercolours', 'aPalette'], ['drawwithsong', 'aDraw'], ['recentcovers', 'aHistory'], ['depth', 'aRelief'], ['lyrics', 'aLyrics']]) if (p[key]) abyss.set({ [name]: !!p[key].value });
 			if (p.size) abyss.set({ far: 1.32 / Math.max(0.3, p.size.value) });
 		},
 		applyGeneralProperties(p) { if (p.fps) abyss.set({ fpsCap: p.fps >= 60 ? 60 : 30 }); },
 	};
 
 	// ---------- opened in an ordinary browser (index.html#demo): a made-up song, to see it work ----------
+	// It is quiet for nine seconds and then everything comes in, so the drop shows; after a while the record changes.
 	if (!window.wallpaperRegisterAudioListener && location.hash === '#demo') {
-		const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d');
-		const g = x.createLinearGradient(0, 0, 200, 200); g.addColorStop(0, '#ff7a6b'); g.addColorStop(0.5, '#c77dff'); g.addColorStop(1, '#3fc7c7'); x.fillStyle = g; x.fillRect(0, 0, 200, 200);
-		x.fillStyle = '#0b1020'; x.beginPath(); x.arc(100, 100, 52, 0, 7); x.fill(); x.fillStyle = '#ffd166'; x.beginPath(); x.arc(100, 100, 18, 0, 7); x.fill();
-		now.title = 'Demo song'; now.artist = 'Demo artist'; now.thumb = c.toDataURL(); now.dur = 200; now.at = performance.now(); hasCover = true; playing = true; sendTrack();
-		let n = 0; setInterval(() => { const t = n++ / 30, beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2)), 12), a = new Array(128);
-			for (let k = 0; k < 64; k++) { const v = (k < 8 ? 0.02 + 0.5 * beat : 0.012 + 0.03 * Math.abs(Math.sin(t * 1.3 + k * 0.4))) * (1 - k / 90); a[k] = v; a[k + 64] = v * (0.8 + 0.2 * Math.sin(t)); }
+		const cover = (c1, c2, c3) => { const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d');
+			const g = x.createLinearGradient(0, 0, 200, 200); g.addColorStop(0, c1); g.addColorStop(0.5, c2); g.addColorStop(1, c3); x.fillStyle = g; x.fillRect(0, 0, 200, 200);
+			x.fillStyle = '#0b1020'; x.beginPath(); x.arc(100, 100, 52, 0, 7); x.fill(); x.fillStyle = '#ffd166'; x.beginPath(); x.arc(100, 100, 18, 0, 7); x.fill(); return c.toDataURL(); };
+		const play = (title, thumb, pos) => { now.title = title; now.artist = 'Demo artist'; now.thumb = thumb; now.dur = 200; now.pos = pos; now.at = performance.now(); hasCover = true; playing = true; sendTrack(); };
+		window.abyssDemo = abyss;
+		play('Demo song', cover('#ff7a6b', '#c77dff', '#3fc7c7'), 110);
+		setTimeout(() => play('Second song', cover('#ffd166', '#ff9248', '#6ed897'), 60), 30000);
+		let n = 0; setInterval(() => { const t = n++ / 30, loudPart = t % 24 > 9, beat = loudPart ? Math.pow(Math.max(0, Math.sin(t * Math.PI * 2)), 12) : 0, a = new Array(128);
+			for (let k = 0; k < 64; k++) { const v = (k < 8 ? 0.02 + 0.5 * beat : 0.012 + 0.03 * Math.abs(Math.sin(t * 1.3 + k * 0.4))) * (1 - k / 90) * (loudPart ? 1 : 0.06); a[k] = v; a[k + 64] = v * (0.8 + 0.2 * Math.sin(t)); }
 			onAudio(a); }, 33);
 	}
 })();

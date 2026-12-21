@@ -18,7 +18,9 @@ const ABYSS_DEFAULTS = {
 	mPan: true, mTint: false, mSize: false, mZoom: false, mSpin: false, mNotes: true,
 	mWave: true, mBristle: true, mFlow: true, mHaze: true, mTrails: true, mDrop: true, mBreath: true, mSway: true, mSections: true, mThreads: true, audioDevice: '', album: false, tourPace: 1, daily: false, tour: false, timeline: false, recSeconds: 10,
 	songs: {},
-	saveBg: true, still: false, shapeMove: 1, shapeName: '', dailyKey: '', far: 1,      // far: how far back the camera stands (the wallpaper leaves room for its text)
+	saveBg: true, still: false, shapeMove: 1, shapeName: '', dailyKey: '', far: 1,
+	// the album view: each of these can be switched off on its own
+	aParts: true, aPalette: true, aDraw: true, aHistory: true, aRelief: true, aLyrics: false,      // far: how far back the camera stands (the wallpaper leaves room for its text)
 	drag: 'pan', idle: 5, trans: 'stream', transTime: 6, fpsCap: 60,
 };
 
@@ -140,6 +142,7 @@ void main() {
 	const TRANS = ['instant', 'stream', 'wave', 'exhale'];
 	let hidden = new Uint8Array(0), timeCut = 1, timePlay = false, tMin = 0, tMax = 1, query = '', matchSet = null, pathIdx = new Map();
 	let pulseAt = new Float32Array(0), alphaBase = new Float32Array(0), pulsing = false, tone = [1, 1, 1], tourNext = 0, tourSeen = [];
+	let albumHist = [], albumProg = 1, lyr = null, lyrKey = '', lyrShown = '';
 	let albumIm = null, nowInfo = null, rec = null, recEnd = 0, pulseK = 1, dailyTimer = 0;
 	let colT = new Float32Array(0), lcolT = new Float32Array(0), szT = new Float32Array(0), fadeUntil = -1, snapNext = true;
 	let arriveAt = new Float32Array(0), arriveUntil = -1, albumT = -100, audioDevices = null;
@@ -162,7 +165,7 @@ void main() {
 	const tour = { to: -1, t0: 0, from: [0, 0, 0], speed: 0, seen: 0, dir: [0, 0, 1], vel: [0, 0, 0], fly: 7, stay: 4 }, STREAKS = 170;
 	const spos = new Float32Array(STREAKS * 3), slin = new Float32Array(STREAKS * 6), scol = new Float32Array(STREAKS * 8);
 	const audio = { on: false, src: '', level: 0, bass: 0, tre: 0, beat: 0, peak: 0.3, ext: false, fedAt: -10, raw: new Float32Array(64), fine: new Float32Array(64), mean: new Float32Array(64), fast: new Float32Array(64), hold64: new Float32Array(64), env8: new Float32Array(8), gmax: new Float32Array(8), queue: [], pan8: new Float32Array(8), panT8: new Float32Array(8), pan: 0, L: 0, R: 0, LT: 0, RT: 0, stereo: false, hasNotes: false, noteRaw: new Float32Array(61), noteAvg: new Float32Array(61), noteOn: new Float32Array(61), noteAct: new Uint8Array(61), noteT: new Float32Array(61), noteHist: new Float32Array(48 * 61), kicks: [], period: 0.5, clockB: 0, jet: 0, snare: 0, waves: [-9, -9, -9, -9], wa: new Float32Array(4), sp: 0, spv: 0, flowT: 0, long: 0.2, boom: 0, dropCool: 8, mood: 0.5, flux: 0.1, rate: 0,
-		sec: { cen: 0.35, bass: 0.5, high: 0.4, lvl: 0.5, bassLong: 0.5, hist: new Float32Array(80 * 4), hp: 0, clk: 0, n: 0, cenF: 0.35, state: '', stT: -9, leftT: -9, build: 0, held: 0, bs: 0, rest: 0, hype: 0, sw: 0, sweepY: 0, roll: 0, lastKick: -9, quiet: 0, iN: 0, iF: 0, iS: 0, iLo: 0, iHi: 0, rel: 0.5, lowT: -99, dropEnd: -99, lvlF: 0, lvlLong: 0, brk: -1, hush: 0, songT0: -1e9, dur: 0, mn: 9, mx: -9, moodSum: 0, known: false, playing: true, tickT: -99, heard: 0, mem: [], memLast: -9, got: [], clockBad: false, rb: new Float32Array(160), rp: 0, jumpN: 0, kickC: -9, armed: false, intro: false, chorus: false, hi: false, perRef: 0.5, tc: 0, to: 0, hiT: -99, tempoLbl: '', tempoT: -99, label: '', songKey: '' }, hit: new Float32Array(3), cool3: [0, 0, 0], drops: [], levelS: 0, hold: new Float32Array(32), hist: new Float32Array(48 * 32), head: 0, clock: 0, frac: 0, spec: new Float32Array(32), an: null, buf: null, ctx: null, stream: null };
+		sec: { cen: 0.35, bass: 0.5, high: 0.4, lvl: 0.5, bassLong: 0.5, hist: new Float32Array(80 * 4), hp: 0, clk: 0, n: 0, cenF: 0.35, state: '', stT: -9, leftT: -9, build: 0, held: 0, bs: 0, rest: 0, hype: 0, sw: 0, sweepY: 0, roll: 0, lastKick: -9, quiet: 0, dropAt: -99, dropPow: 0, outroU: 0, iN: 0, iF: 0, iS: 0, iLo: 0, iHi: 0, rel: 0.5, lowT: -99, dropEnd: -99, lvlF: 0, lvlLong: 0, brk: -1, hush: 0, songT0: -1e9, dur: 0, mn: 9, mx: -9, moodSum: 0, known: false, playing: true, tickT: -99, heard: 0, mem: [], memLast: -9, got: [], clockBad: false, rb: new Float32Array(160), rp: 0, jumpN: 0, kickC: -9, armed: false, intro: false, chorus: false, hi: false, perRef: 0.5, tc: 0, to: 0, hiT: -99, tempoLbl: '', tempoT: -99, label: '', songKey: '' }, hit: new Float32Array(3), cool3: [0, 0, 0], drops: [], levelS: 0, hold: new Float32Array(32), hist: new Float32Array(48 * 32), head: 0, clock: 0, frac: 0, spec: new Float32Array(32), an: null, buf: null, ctx: null, stream: null };
 	// what a music shape reads: the live spectrum, or a slow made-up swell when no sound is being listened to
 	// the recent past of the sound: 48 moments of 32 bands, newest first. r and b may fall between rows and bands.
 	function hv(r, b) {
@@ -727,25 +730,60 @@ void main() {
 		const P = im.pts, M = Math.floor(P.length / 5), SC = 18 / 256;
 		return { name: im.name, dist: im.album ? 28 : 27, pitch: 0, smear: 1.6, flat: true, img: im, fn(i, s, fi, gx, gy, gz, t, star, p) {
 			if (im.album) {
-				const k = cellOf(p, s, M) * 5, x = (P[k] - 128) * SC, y = (128 - P[k + 1]) * SC, lum = (0.3 * P[k + 2] + 0.55 * P[k + 3] + 0.15 * P[k + 4]) / 255, d = p - 2 * N;
-				if (d < 0) { out[0] = x; out[1] = y; out[2] = 0.4; return; }
+				const cell = cellOf(p, s, M), k = cell * 5, x = (P[k] - 128) * SC, y = (128 - P[k + 1]) * SC, lum = (0.3 * P[k + 2] + 0.55 * P[k + 3] + 0.15 * P[k + 4]) / 255, d = p - 2 * N;
+				if (d < 0) {
+					// the notes themselves are not drawn on a cover. With its colours filling the room, their soft clouds
+					// become a slow glow behind the picture
+					if (p >= N && S.aPalette && im.pal) { out[0] = x * 3.4 + Math.sin(t * 0.21 + i) * 2; out[1] = y * 2.6 + Math.cos(t * 0.17 + i * 1.7) * 1.6; out[2] = 16 + 4 * Math.sin(t * 0.3 + i * 0.9); return; }
+					out[0] = x; out[1] = y; out[2] = 0.4; return;
+				}
+				const ph = (d * 0.6180339) % 1, X = audio.sec, parts = S.aParts && audio.on && S.mSections;
+				if (d >= M) {
+					// tonight's records: the covers played before this one, kept small in a column beside it
+					const hd = d - M, tile = Math.floor(hd / 576);
+					if (S.aHistory && tile < albumHist.length) {
+						const c = hd % 576, cx = c % 24, cy = Math.floor(c / 24);
+						out[0] = 12.9 + (cx / 23 - 0.5) * 2.5; out[1] = 7.2 - tile * 3.05 + (0.5 - cy / 23) * 2.5; out[2] = 1.2 + 0.12 * Math.sin(t * 0.8 + tile * 1.3 + cx * 0.2); return;
+					}
+				} else if (albumProg < 1 && im.rank) {
+					// drawn with the song: the strongest lines of the picture are there from the start, a sketch; every other
+					// point waits far behind as a faint star and flies in when the song has come that far
+					const due = Math.max(0, (im.rank[cell] - 0.1) / 0.9) * 0.7 + ph * 0.25;
+					if (albumProg < due) { out[0] = x * 2.7 + Math.sin(ph * 50) * 7 + Math.sin(t * 0.2 + ph * 9) * 0.6; out[1] = y * 2.7 + Math.cos(ph * 70) * 6; out[2] = 24 + ph * 26; return; }
+				}
 				const col2 = Math.floor((P[k] - 3) / 250 * 31.99), r0 = Math.hypot(x, y), am = Math.min(1.2, S.musicAmt);
-				// bright parts stand a little towards you, and the picture breathes slowly
+				const still = parts ? 1 - 0.75 * X.rest : 1;          // in a calm part the picture is whole and nearly still
+				// bright parts stand towards you (much more so with depth on), and the picture breathes slowly
 				// the kick throws the bright parts towards you, and a snare shakes the rows sideways for an instant
-				let z = -lum * 0.5 + 0.1 * Math.sin(r0 * 1.15 - t * 2.4) - (audio.on ? (audio.spec[col2] * 0.3 + audio.hit[0] * 0.7 * lum + audio.boom * 1.2 * lum) * am : 0), wx = x + (audio.on ? audio.snare * 0.4 * am * Math.sin(P[k + 1] * 0.9 + tNow * 31) : 0), wy = y;
+				let z = -lum * (S.aRelief ? 2.1 : 0.5) + 0.1 * still * Math.sin(r0 * 1.15 - t * 2.4) - (audio.on ? (audio.spec[col2] * 0.3 + audio.hit[0] * 0.7 * lum + audio.boom * 1.2 * lum) * am : 0), wx = x + (audio.on ? audio.snare * 0.4 * am * Math.sin(P[k + 1] * 0.9 + tNow * 31) : 0), wy = y;
 				// drops: each hit lets one fall somewhere on the cover; its ring spreads and bends the picture where it passes
 				const D = audio.drops;
 				for (let j = 0; j < D.length; j++) {
 					const age = tNow - D[j].t; if (age > 2.6) continue;
 					const ddx = x - D[j].x, ddy = y - D[j].y, rr = Math.hypot(ddx, ddy) + 0.001, w = age * 5 - rr;
-					if (w > -1.3 && w < 1.3) { const hgt = D[j].a * Math.exp(-w * w * 3) * (1 - age / 2.6) * Math.cos(w * 3.6); z -= hgt * 0.85; wx += ddx / rr * hgt * 0.24; wy += ddy / rr * hgt * 0.24; }
+					if (w > -1.3 && w < 1.3) { const hgt = still * D[j].a * Math.exp(-w * w * 3) * (1 - age / 2.6) * Math.cos(w * 3.6); z -= hgt * 0.85; wx += ddx / rr * hgt * 0.24; wy += ddy / rr * hgt * 0.24; }
 				}
 				// a new cover washes in from one point: a tall ring runs outward and the picture behind it has already changed
 				const ca = tNow - albumT;
 				if (ca < 3.4) { const ax = x - albumO[0], ay = y - albumO[1], rr = Math.hypot(ax, ay) + 0.001, w = ca * 8 - rr; if (w > -1.6 && w < 3) { const hgt = Math.exp(-w * w * 0.8) * (w < 0 ? 1 : 0.6 + 0.4 * Math.cos(w * 3)); z -= 2.4 * hgt; wx += ax / rr * hgt * 0.55; wy += ay / rr * hgt * 0.55; } }
-				const amp = 0.04 + (audio.on ? 0.05 * audio.levelS * am : 0.02);
+				const amp = (0.04 + (audio.on ? 0.05 * audio.levelS * am : 0.02)) * still;
 				wx += amp * Math.sin(y * 1.2 + t * 1.3) + amp * 0.5 * Math.sin(y * 2.7 - t * 2.1); wy += amp * Math.sin(x * 1.1 - t * 1.1) + amp * 0.4 * Math.sin(x * 2.3 + t * 1.7);
-				const ph = (d * 0.6180339) % 1, edge = Math.max(Math.abs(x), Math.abs(y)) / 8.8;
+				if (parts) {
+					// the song's parts shape the picture
+					if (X.build > 0.02 && ph < X.build * 0.6) {          // a build-up: more and more points lift off the surface
+						const u = 1 - ph / (X.build * 0.6); z -= u * 2.6 * X.build; wy += u * 1.1 * X.build + 0.18 * u * Math.sin(tNow * 3 + ph * 40); wx += 0.22 * u * Math.sin(tNow * 2.3 + ph * 60);
+					}
+					const e = tNow - X.dropAt;
+					if (e >= 0 && e < 3.2) {                               // a drop: the picture is thrown apart and falls back into place
+						const env = e < 0.16 ? e / 0.16 : Math.exp(-(e - 0.16) * 2.1), A = X.dropPow * (0.5 + 2.7 * ph) * env;
+						wx += x / (r0 + 0.3) * A * 1.25; wy += y / (r0 + 0.3) * A * 1.25; z -= A * 1.9 * (0.3 + lum);
+					}
+					if (X.outroU > 0) {                                    // the outro: it runs down like sand, a few grains first
+						const st = ph * 0.8, f = Math.max(0, X.outroU - st) / (1 - st), fall = f * f * 24;
+						wy -= fall; wx += Math.sin(ph * 90) * f * 1.3; z += f * 2;
+					}
+				}
+				const edge = Math.max(Math.abs(x), Math.abs(y)) / 8.8;
 				if (edge > 0.93) { const push = (edge - 0.93) / 0.07 * ((t * 0.13 + ph) % 1) * 1.3; wx += x / (r0 + 0.01) * push; wy += y / (r0 + 0.01) * push; z -= push * 0.5; }      // the edges fray and stream away
 				if (d >= M) { const f = (t * 0.07 + ph) % 1, er = audio.on ? audio.jet * (0.4 + ph) : 0; out[0] = wx + Math.sin(t * 0.8 + ph * 40) * (0.6 * f + er * 1.5); out[1] = wy + f * 2 + er * 2.5 + Math.cos(t * 0.6 + ph * 30) * 0.4 * f; out[2] = z - 0.4 - f * 6 - er * 4; return; }      // spare dust drifts off like sparks
 				out[0] = wx; out[1] = wy; out[2] = z; return;
@@ -753,6 +791,57 @@ void main() {
 			const k = Math.min(M - 1, Math.floor(s * M)) * 5;
 			out[0] = (P[k] - 128) * SC + gx * 0.022; out[1] = (128 - P[k + 1]) * SC + gy * 0.022; out[2] = star ? 0 : gz * 0.1;
 		} };
+	}
+	// Worked out once for every cover: which points carry its lines (they are drawn first), its three strongest colours,
+	// and a small copy for the column of covers played earlier.
+	function albumExtras(P) {
+		const M = Math.floor(P.length / 5), G = Math.round(Math.sqrt(M)), lum = new Float32Array(M), edge = new Float32Array(M), rank = new Float32Array(M);
+		for (let i = 0; i < M; i++) lum[i] = (0.3 * P[i * 5 + 2] + 0.55 * P[i * 5 + 3] + 0.15 * P[i * 5 + 4]) / 255;
+		for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const i = y * G + x; edge[i] = ((i * 7919) % 97) * 1e-5 + Math.hypot(lum[y * G + Math.min(G - 1, x + 1)] - lum[y * G + Math.max(0, x - 1)], lum[Math.min(G - 1, y + 1) * G + x] - lum[Math.max(0, y - 1) * G + x]); }
+		Array.from({ length: M }, (_, i) => i).sort((a, b) => edge[b] - edge[a]).forEach((i, r) => { rank[i] = r / M; });
+		const acc = [], sum = new Float32Array(12); for (let h = 0; h < 12; h++) acc.push([0, 0, 0]);
+		for (let i = 0; i < M; i++) {
+			const r = P[i * 5 + 2] / 255, g = P[i * 5 + 3] / 255, b = P[i * 5 + 4] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn; if (dl < 0.15) continue;
+			const hue = mx === r ? ((g - b) / dl + 6) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4, h = Math.min(11, Math.floor(hue * 2)), w = dl * (0.25 + (mx + mn) / 2);
+			acc[h][0] += r * w; acc[h][1] += g * w; acc[h][2] += b * w; sum[h] += w;
+		}
+		const best = Array.from({ length: 12 }, (_, h) => h).filter(h => sum[h] > M * 0.004).sort((a, b) => sum[b] - sum[a]).slice(0, 3);
+		const pal = best.map(h => { const c = acc[h].map(v => v / sum[h]), mx = Math.max(c[0], c[1], c[2], 0.01), k = Math.max(1, 0.9 / mx); return c.map(v => Math.min(1, v * k)); });
+		if (!pal.length) pal.push([0.8, 0.86, 0.92]);          // a cover with no colour in it: a cool white
+		while (pal.length < 3) pal.push(pal[pal.length - 1]);
+		const small = new Uint8Array(24 * 24 * 3), st = G / 24; let sig = 0;
+		for (let c = 0; c < 576; c++) { const i = Math.min(G - 1, Math.floor((Math.floor(c / 24) + 0.5) * st)) * G + Math.min(G - 1, Math.floor((c % 24 + 0.5) * st)); for (let j = 0; j < 3; j++) { small[c * 3 + j] = P[i * 5 + 2 + j]; sig = (sig * 31 + P[i * 5 + 2 + j]) >>> 0; } }
+		return { rank, pal, small, sig };
+	}
+	// The cover's strongest colour is also the colour of the text around the picture.
+	function applyAccent() {
+		const pal = S.aPalette && albumIm && nowInfo ? albumIm.pal : null, c = pal ? pal[0].map(v => v * 0.75 + 0.25) : null;
+		if (c) root.style.setProperty('--abyss-accent', hex(c)); else root.style.removeProperty('--abyss-accent');
+		if (opts.onPalette) opts.onPalette(pal ? pal.map(q => hex(q.map(v => v * 0.75 + 0.25))) : null);
+	}
+	// The line being sung. The words are fetched by the program around this one (see fetchLyrics); nothing is fetched while
+	// the setting is off.
+	function lyricFetch() {
+		const key = nowInfo ? nowInfo.title + '|' + (nowInfo.artist || '') : '';
+		if (!S.aLyrics || !key || !opts.fetchLyrics) { lyr = null; lyrKey = ''; lyricShow(''); return; }
+		if (key === lyrKey) return;
+		lyrKey = key; lyr = null; lyricShow('');
+		opts.fetchLyrics(nowInfo.title, nowInfo.artist || '', +nowInfo.dur || audio.sec.dur || 0, text => {
+			if (lyrKey !== key || !text) return;
+			const lines = []; String(text).split('\n').forEach(l => { const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(l.trim()); if (m) lines.push([+m[1] * 60 + +m[2], m[3]]); });
+			lyr = lines.length ? lines : null;
+		});
+	}
+	function lyricShow(text) {
+		if (text === lyrShown) return; lyrShown = text;
+		if (ui.lyric) { ui.lyric.textContent = text; ui.lyric.classList.toggle('is-on', !!text); }
+		if (opts.onLyric) opts.onLyric(text);
+	}
+	function lyricTick() {
+		if (!lyr || !S.aLyrics || !clockOk()) { if (lyrShown && (!lyr || !S.aLyrics)) lyricShow(''); return; }
+		const sT = songT() + 0.2; let cur = '';
+		for (let j = 0; j < lyr.length && lyr[j][0] <= sT; j++) cur = sT - lyr[j][0] < 14 ? lyr[j][1] : '';      // a line stays until the next one, at most a while
+		lyricShow(cur);
 	}
 	// which cell of a cover a particle sits in: dust is dealt out one per cell, in a scattered order
 	function cellOf(p, s, M) { return p >= 2 * N ? ((p - 2 * N) * 7919) % M : Math.min(M - 1, Math.floor(s * M)); }
@@ -806,13 +895,16 @@ void main() {
 				X.songKey = key; X.iN = 0; X.chorus = false; X.hi = false; X.hiT = -99; X.dropEnd = -99; X.intro = !!key && !((+nowInfo.pos || 0) > 15); X.songT0 = key ? clockNow() - (+nowInfo.pos || 0) : -1e9; X.playing = true; X.tickT = -99; X.heard = 0; X.got = []; X.memLast = -9; X.clockBad = (+nowInfo.pos || 0) > 5; X.armed = false;
 				{ const k = key && S.songs[key]; X.mem = k && k[4] ? k[4].slice() : []; } X.dur = key ? +nowInfo.dur || 0 : 0; } }
 		if (ui.now) ui.now.textContent = nowInfo ? '♪ ' + nowInfo.title + (nowInfo.artist ? ' · ' + nowInfo.artist : '') : '';
+		lyricFetch(); applyAccent();
 		const src = info && (info.thumbUrl || (info.thumb ? 'data:image/jpeg;base64,' + info.thumb : ''));
 		if (!src || !S.album) return;
 		const img = new Image();
 		img.onload = () => {
 			const pts = sampleImage(img, true); if (!pts || dead) return;
 			const showing = SHAPES[S.shape] && SHAPES[S.shape].img && SHAPES[S.shape].img.album;
-			albumIm = { name: 'Album', pts, album: true }; syncShapes(); buildPanel();
+			const ex = albumExtras(pts);
+			if (albumIm && albumIm.sig !== ex.sig) { albumHist = [albumIm].concat(albumHist.filter(h => h.sig !== albumIm.sig && h.sig !== ex.sig)).slice(0, 6); }      // the one before joins the column
+			albumIm = { name: 'Album', pts, album: true, rank: ex.rank, pal: ex.pal, small: ex.small, sig: ex.sig }; syncShapes(); buildPanel(); applyAccent();
 			if (showing) { S.shape = SHAPES.length - 1; albumT = tNow; albumO = [(Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12]; colOld.set(col); albumFade = true; }
 			setPhases(); resizeSprites(); recolor(); if (albumFade) fadeUntil = Math.max(fadeUntil, tNow + 3.6); syncUi();
 		};
@@ -957,6 +1049,7 @@ void main() {
 	function recolor() {
 		ncol = nodes.map((n, i) => noteColor(i));
 		const imS = SHAPES[S.shape] && SHAPES[S.shape].img, imP = imS && S.imgColor && !imS.mono ? imS.pts : null, imM = imP ? Math.floor(imP.length / 5) : 0;
+		const palNow = S.aPalette && imS && imS.album && imS.pal ? imS.pal : null;
 		const sh1 = SHAPES[S.shape] || {}, near = hover >= 0 ? new Set(adj[hover]) : null, km = imS ? [0.8, S.glow * 0.15, 1.7, S.bg * 0.5] : sh1.dustScale ? [0.8, S.glow * 0.4, 1.5, S.bg * 0.6] : [1, S.glow, 1, S.bg];
 		for (let p = 0; p < P; p++) {
 			const i = slot[p * 2], q = p * 4; let a = baseAlpha[p] * km[kind[p]] * S.bright;
@@ -965,7 +1058,15 @@ void main() {
 				if (imP) {                       // the particle takes the colour of the point it sits on in the picture
 					const fi = order[i] + slot[p * 2 + 1] * 1.6, k = (imS.album ? cellOf(p, clamp01((fi + 0.5) / N), imM) : Math.min(imM - 1, Math.floor(clamp01((fi + 0.5) / N) * imM))) * 5;
 					let r0 = imP[k + 2] / 255, g0 = imP[k + 3] / 255, b0 = imP[k + 4] / 255; const lum = 0.3 * r0 + 0.55 * g0 + 0.15 * b0;
-					if (imS.album) { a = kind[p] === 2 ? S.bright * (0.1 + 0.62 * Math.pow(lum, 0.8)) * (p - 2 * N < imM ? 1 : 0.5) : 0; c = [r0, g0, b0]; colT[q] = r0; colT[q + 1] = g0; colT[q + 2] = b0; colT[q + 3] = hidden[i] ? 0 : a; if (p < 2 * N) alphaBase[p] = 0; continue; }
+					if (imS.album) {
+						const hd = p - 2 * N - imM, tile = Math.floor(hd / 576);
+						if (kind[p] === 2 && hd >= 0 && S.aHistory && tile < albumHist.length) {          // a point in one of the small covers
+							const sm = albumHist[tile].small, c3 = (hd % 576) * 3; r0 = sm[c3] / 255; g0 = sm[c3 + 1] / 255; b0 = sm[c3 + 2] / 255;
+							a = S.bright * (0.07 + 0.4 * Math.pow(0.3 * r0 + 0.55 * g0 + 0.15 * b0, 0.8)) * (1 - tile * 0.1);
+						} else if (kind[p] === 1 && palNow) { const pc = palNow[i % 3]; r0 = pc[0]; g0 = pc[1]; b0 = pc[2]; a = 0.026 * S.bright; }      // the glow behind the picture
+						else a = kind[p] === 2 ? S.bright * (0.1 + 0.62 * Math.pow(lum, 0.8)) * (hd < 0 ? 1 : 0.5) : 0;
+						colT[q] = r0; colT[q + 1] = g0; colT[q + 2] = b0; colT[q + 3] = hidden[i] ? 0 : a; if (p < 2 * N) alphaBase[p] = kind[p] === 1 ? a : 0; continue;
+					}
 					else if (lum < 0.3) { const lift = 0.3 - lum; r0 += lift; g0 += lift; b0 += lift * 1.2; }        // very dark ink still has to glow
 					c = [r0, g0, b0];
 				}
@@ -973,7 +1074,8 @@ void main() {
 				if (focusGroup >= 0 && groupOf[i] !== focusGroup) a *= 0.12;
 				if (hidden[i]) a = 0; else if (matchSet && !matchSet.has(i)) a *= p < N ? 0.16 : 0.07;
 				if (hover >= 0 && p < N) a = (i === hover || near.has(i)) ? 1.25 : a * 0.45;
-			} else { const b = (p - (P - BG)) * 3; colT[q] = bgCol[b]; colT[q + 1] = bgCol[b + 1]; colT[q + 2] = bgCol[b + 2]; }
+			} else { const b = (p - (P - BG)) * 3; colT[q] = bgCol[b]; colT[q + 1] = bgCol[b + 1]; colT[q + 2] = bgCol[b + 2];
+				if (palNow) { const pc = palNow[(p - (P - BG)) % 3]; colT[q] = bgCol[b] * 0.3 + pc[0] * 0.7; colT[q + 1] = bgCol[b + 1] * 0.3 + pc[1] * 0.7; colT[q + 2] = bgCol[b + 2] * 0.3 + pc[2] * 0.7; } }      // the stars behind take the cover's colours
 			colT[q + 3] = a; if (p < 2 * N) alphaBase[p] = a;
 		}
 		for (let e = 0; e < edges.length; e++) {
@@ -1180,6 +1282,7 @@ void main() {
 		X.sweepY = -9 + 18 * cl((X.cen - 0.24) / 0.36);
 		{
 			const sT = songT(), outro = X.dur > 30 && sT > X.dur - 15 && sT < X.dur + 5;
+			X.outroU = outro ? Math.max(0, Math.min(1, (sT - (X.dur - 15)) / 15)) : 0;
 			let want = st === 'silent' ? '' : X.brk >= 0 && tNow - X.brk > 0.08 ? 'break' : st === 'build' ? 'build-up ' + '▮'.repeat(Math.max(1, Math.round(X.build * 8))) : st === 'drop' ? 'drop' : st === 'lift' ? 'lift'
 				: outro ? 'outro' : X.intro ? 'intro' : st === 'calm' ? 'calm part' : Math.abs(X.sw) > 0.5 ? (X.sw > 0 ? 'sweep up' : 'sweep down') : X.hi ? 'chorus' : X.chorus ? 'verse' : '';
 			// (a change to half or double tempo is worked out above but not shown: on the marked songs the beat clock got it wrong)
@@ -1190,7 +1293,7 @@ void main() {
 	// The release: the bass and the kick are back. The longer the build-up, the bigger it is.
 	function punch() { return Math.min(1, Math.max(0, (Math.max(audio.mood, Math.min(1, audio.rate / 2.5)) - 0.2) / 0.35)); }
 	function dropNow(strength) {
-		const X = audio.sec, pw = punch(); X.state = 'drop'; X.stT = tNow; X.hype = Math.max(X.hype, 0.15 + 0.85 * pw); X.build = 0; X.bs = 0;
+		const X = audio.sec, pw = punch(); X.state = 'drop'; X.stT = tNow; X.dropAt = tNow; X.dropPow = pw; X.hype = Math.max(X.hype, 0.15 + 0.85 * pw); X.build = 0; X.bs = 0;
 		audio.boom = (0.8 + 0.9 * strength) * (0.15 + 0.85 * pw); audio.dropCool = 6;
 		if (pw > 0.3) { audio.jet = 1; audio.waves.shift(); audio.waves.push(tNow); }
 		if (N) flareNodes(Math.max(3, Math.floor(N / 3 * (0.15 + 0.85 * pw))), 0.5 + 0.5 * pw, 1.3);      // in a soft song a few notes glow, in a hard one a third of them flare
@@ -1532,7 +1635,7 @@ void main() {
 		computeHidden(true);
 		ui.timeBig = el('abyss-time-big', hud);
 		{ const pb = el('abyss-pan', hud); el('abyss-pan-l', pb, 'V'); el('abyss-pan-r', pb, 'H'); ui.panDot = el('abyss-pan-dot', el('abyss-pan-track', pb)); }
-		ui.section = el('abyss-section', hud); ui.train = el('abyss-train', hud);
+		ui.section = el('abyss-section', hud); ui.train = el('abyss-train', hud); ui.lyric = el('abyss-lyric', hud); if (lyrShown) { ui.lyric.textContent = lyrShown; ui.lyric.classList.add('is-on'); }
 		ui.now = el('abyss-now', hud); if (nowInfo) ui.now.textContent = '♪ ' + nowInfo.title + (nowInfo.artist ? ' · ' + nowInfo.artist : '');
 		clear(hint);
 		shapeEl = el('abyss-shape', hint);
@@ -1631,6 +1734,13 @@ void main() {
 		slider(s, 'musicAmt', 'Strength', 0, 3, 0.05); slider(s, 'musicSmooth', 'Smoothness', 0, 1, 0.05);
 		slider(s, 'musicDelay', 'Picture delay', 0, 400, 10, v => v + ' ms');
 		toggle(s, 'album', 'Album cover', 'The album cover becomes a shape');
+		el('abyss-row-name abyss-pad', s, 'In the album view');
+		toggle(s, 'aParts', 'Song parts', 'Calm parts hold the picture still, a build-up lifts points off it, a drop throws it apart, the outro runs down like sand');
+		toggle(s, 'aPalette', 'Cover colours', 'The glow, the stars behind and the text take the colours of the cover');
+		toggle(s, 'aDraw', 'Draw with song', 'The picture starts as a sketch and fills in as the song plays');
+		toggle(s, 'aHistory', 'Recent covers', 'The covers played before this one stay in a column beside it');
+		toggle(s, 'aRelief', 'Depth', 'Bright parts stand out and the camera nods slowly, so the cover is an object');
+		toggle(s, 'aLyrics', 'Lyrics', 'Shows the line being sung. Sends the title and artist to lrclib.net to find the words');
 		s = section('Modes');
 		toggle(s, 'shuffle', 'Shuffle', 'Shuffle: change shape by itself'); toggle(s, 'shuffleAnim', 'Shuffle animations', 'Shuffle also changes animation');
 		slider(s, 'shuffleEvery', 'Shuffle every', 5, 120, 1, v => v + ' s');
@@ -1675,7 +1785,9 @@ void main() {
 		if (ch('daily')) { if (S.daily) S.dailyKey = ''; applyDaily(); }
 		if (ch('timeline') && !S.timeline) { timePlay = false; timeCut = 1; if (computeHidden(true)) recolor(); }
 		if (ch('tour')) { tourSeen = []; tour.to = -1; tour.seen = 0; tour.speed = 0; cam.follow = -1; if (S.tour) { for (let i = 0; i < STREAKS * 3; i++) spos[i] = 1e4; } else { cam.free = false; recentre = true; } }
-		if (['glow', 'links', 'bg', 'bright', 'color', 'hue', 'sat', 'imgColor'].some(ch) || ch('shape')) { resizeSprites(); recolor(); }
+		if (['glow', 'links', 'bg', 'bright', 'color', 'hue', 'sat', 'imgColor', 'aPalette', 'aHistory'].some(ch) || ch('shape')) { resizeSprites(); recolor(); }
+		if (ch('aPalette')) applyAccent();
+		if (ch('aLyrics')) lyricFetch();
 		if (ch('dust') && !live) build(data);
 		syncUi();
 		if (!live && opts.onSettings) opts.onSettings(Object.assign({}, S));
@@ -1714,7 +1826,7 @@ void main() {
 			if (v.flat && !cam.free) { cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.yaw += (0.5 * (v.sway || 1) * Math.sin(t * 0.18) * Math.min(1, Math.abs(S.spin) * 2) - cam.yaw) * Math.min(1, dt * 1.0); }
 			else if (audio.on && S.mSway && S.spin !== 0) { const wv = 0.14 + 0.2 * audio.mood; swayT += real * wv * spinAmt * (1 + 1.6 * audio.sec.build); cam.yaw += real * spinAmt * 0.6 * wv * Math.cos(swayT) * Math.min(2.5, Math.abs(S.spin) * 2 + 0.6); }      // slower and smaller in a calm song
 			else cam.yaw += real * 0.06 * S.spin * spinAmt + (S.mSpin && audio.on && !drag ? real * 0.3 * audio.levelS * Math.min(2, S.musicAmt) * (S.spin < 0 ? -1 : 1) : 0);
-			if (!drag && !cam.free) { const k = Math.min(1, dt * 1.2); cam.pitch += (v.pitch - cam.pitch) * k; cam.dist += (v.dist * S.far - cam.dist) * k; }
+			if (!drag && !cam.free) { const k = Math.min(1, dt * 1.2); cam.pitch += (v.pitch + (S.aRelief && v.img && v.img.album ? 0.14 * Math.sin(t * 0.11) : 0) - cam.pitch) * k; cam.dist += (v.dist * S.far - cam.dist) * k; }
 		}
 		if (cam.follow >= 0 && cam.follow < N) { const k = Math.min(1, dt * 1.6), f = cam.follow * 3; for (let j = 0; j < 3; j++) cam.c[j] += (cur[f + j] - cam.c[j]) * k; }
 		else if (!S.tour && (recentre || show)) { const k = Math.min(1, dt * 2.5); for (let j = 0; j < 3; j++) cam.c[j] += (0 - cam.c[j]) * k; if (Math.hypot(cam.c[0], cam.c[1], cam.c[2]) < 0.01) recentre = false; }
@@ -1822,6 +1934,8 @@ void main() {
 		if (captionUntil && t > captionUntil) { caption.classList.remove('is-on'); captionUntil = 0; }
 		const v = SHAPES[S.shape] || SHAPES[0];
 		camStep(t, dtC, realC, v);
+		{ const X = audio.sec; albumProg = S.aDraw && nowInfo && clockOk() && X.dur > 30 ? Math.max(0, Math.min(1, songT() / X.dur * 1.05)) : 1; }
+		if ((frameNo & 7) === 0) lyricTick();
 		if (!stillNow) { animT += dt * S.speed; shapeT += dt * S.speed * S.shapeMove; }         // shapes and animations run on their own, slower clocks; standing still stops both
 		step(dt, animT);
 		for (let e = 0; e < edges.length; e++) { const a = edges[e][0] * 3, b = edges[e][1] * 3, q = e * 6; lpos[q] = cur[a]; lpos[q + 1] = cur[a + 1]; lpos[q + 2] = cur[a + 2]; lpos[q + 3] = cur[b]; lpos[q + 4] = cur[b + 1]; lpos[q + 5] = cur[b + 2]; }
@@ -1986,6 +2100,7 @@ void main() {
 		set, setShow, pulse, setNowPlaying, setPosition, record, addText,
 		// for tests: feed one reading and advance the listening by dt seconds, without drawing
 		_tick(dt, vals) { frozen = true; takeSpectrum(vals); tNow += dt; audio.fedAt = tNow; readAudio(dt); pushHist(dt, animT); return audio.sec.label; },
+		_drop() { dropNow(1); audio.sec.dropPow = 1; }, _hist: () => albumHist.length,
 		_cam(yaw, pitch, dist) { cam.yaw = yaw; if (pitch !== undefined) cam.pitch = pitch; if (dist) cam.dist = dist; },
 		_dbg() { const X = audio.sec, r = v => Math.round(v * 100) / 100; return { on: audio.on, state: X.state, bs: r(X.bs), build: r(X.build), rest: r(X.rest), cen: r(X.cen), bass: r(X.bass), bassLong: r(X.bassLong), high: r(X.high), lvl: r(X.lvl), roll: r(X.roll), sw: r(X.sw), mood: r(audio.mood), mem: X.mem, got: X.got, songT: r(songT()), clockBad: X.clockBad, hype: r(X.hype), rate: r(audio.rate), flux: r(audio.flux), rel: r(X.rel), label: X.label, sinceKick: r(tNow - X.lastKick), frames: frameNo }; },
 		feedSpectrum(vals) { audio.fedAt = tNow; if (S.musicDelay > 0) { audio.queue.push([performance.now(), vals]); if (audio.queue.length > 80) audio.queue.shift(); } else takeSpectrum(vals); },

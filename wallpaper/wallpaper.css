@@ -47,7 +47,8 @@ html, body {
 	font-size: 1.25vh;
 	letter-spacing: 0.42em;
 	text-indent: 0.42em;
-	color: #7ff0d6;
+	color: var(--accent, #7ff0d6);
+	transition: color 2s ease;
 }
 #bottom {
 	bottom: 8.5vh;
@@ -85,6 +86,20 @@ html, body {
 #bar-fill {
 	width: 0;
 	height: 100%;
-	background: #7ff0d6;
-	transition: width 1s linear;
+	background: var(--accent, #7ff0d6);
+	transition: width 1s linear, background 2s ease;
+}
+#lyric {
+	min-height: 2.6vh;
+	margin-bottom: 2.2vh;
+	font-family: "Segoe UI", system-ui, sans-serif;
+	font-size: 2vh;
+	text-transform: none;
+	letter-spacing: 0.02em;
+	color: #eef3f7;
+	opacity: 0;
+	transition: opacity 0.5s ease;
+}
+#lyric.is-on {
+	opacity: 0.92;
 }

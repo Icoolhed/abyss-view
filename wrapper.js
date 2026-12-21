@@ -1,6 +1,6 @@
 
 /* ---------- Obsidian plugin ---------- */
-const { Plugin, ItemView, Notice, debounce } = require('obsidian');
+const { Plugin, ItemView, Notice, debounce, requestUrl } = require('obsidian');
 // The script that asks Windows what is playing (see nowplaying.ps1). Put in by build.py.
 const NOWPLAYING_PS = __NOWPLAYING__;
 // The script that listens to one sound output and prints its spectrum (see audio.ps1). Put in by build.py.
@@ -66,6 +66,13 @@ class AbyssView extends ItemView {
 			listAudio: cb => this.listAudio(cb),
 			onRecording: blob => this.saveRecording(blob),
 			onTraining: (title, text) => this.saveTraining(title, text),
+			// The words of the song, with their times. Only asked for while "Lyrics" is on: the title and the artist are sent
+			// to lrclib.net, a free lyrics service, and nothing else.
+			fetchLyrics: (title, artist, dur, cb) => {
+				const pick = (list, dur) => { const ok = (Array.isArray(list) ? list : []).filter(x => x && x.syncedLyrics); if (!ok.length) return ''; if (dur > 0) ok.sort((a, b) => Math.abs((a.duration || 0) - dur) - Math.abs((b.duration || 0) - dur)); return ok[0].syncedLyrics; };
+				requestUrl({ url: 'https://lrclib.net/api/search?track_name=' + encodeURIComponent(title) + '&artist_name=' + encodeURIComponent(artist), headers: { 'User-Agent': 'abyss-view (https://github.com/Icoolhed/abyss-view)' } })
+					.then(r => cb(pick(r.json, dur))).catch(() => cb(''));
+			},
 		});
 		// Follow the vault: new, renamed, deleted and edited notes, new links and new project folders all show up by
 		// themselves a couple of seconds later. Notes that already existed keep their place; new ones fly in.
